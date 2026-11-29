@@ -1,3 +1,3 @@
-- admin panel
-- caching for LLM requests
-- redesign my projects page: edit, delete, kick teammates from team
+- add requests for llm per day for user model
+- redesign my projects page: edit, delete, kick teammates from team e
+- clean up sql functions and procedures

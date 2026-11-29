@@ -22,6 +22,8 @@ public sealed class TeamController(
     private const int RecommendationLimit = 12;
     private readonly CreateTeamRequestValidator _validator = new();
     private readonly CreateApplicationRequestValidator _applicationValidator = new();
+    private readonly SuggestTeamRequestValidator _suggestRequestValidator = new();
+    private readonly TeamSuggestionValidator _suggestionValidator = new();
 
     public async Task MyProjectsAsync(RequestContext context)
     {
@@ -102,52 +104,30 @@ public sealed class TeamController(
     public async Task SuggestAsync(RequestContext context)
     {
         _ = context.User ?? throw new HttpException(ApiError.Unauthorized);
-        var request = await context.ReadJsonAsync<SuggestTeamRequest>();
-        if (
-            request.Name?.Trim() is not { Length: > 0 and <= 120 } name
-            || request.Description?.Trim() is not { Length: > 0 and <= 5000 } description
-        )
+        var body = await context.ReadJsonAsync<SuggestTeamRequest>();
+        var request = new SuggestTeamRequest(body.Name?.Trim(), body.Description?.Trim());
+        var validation = await _suggestRequestValidator.ValidateAsync(
+            request,
+            context.CancellationToken
+        );
+        if (!validation.IsValid)
         {
             throw new HttpException(ApiError.BadRequest);
         }
 
         var catalog = await repository.GetCatalogAsync(context.CancellationToken);
         var suggestion = await aiService.SuggestAsync(
-            name,
-            description,
+            request.Name!,
+            request.Description!,
             catalog,
             context.CancellationToken
         );
         if (
-            suggestion.Positions is { Length: 0 }
-            && suggestion.Question?.Trim() is { Length: > 0 and <= 500 } question
-            && suggestion.Language is [>= 'a' and <= 'z', >= 'a' and <= 'z'] language
-        )
-        {
-            await context.WriteJsonAsync(new { question, language });
-            return;
-        }
-
-        var draft = new CreateTeamRequest
-        {
-            Name = name,
-            Description = description,
-            Positions = suggestion.Positions,
-        };
-        var validation = await _validator.ValidateAsync(draft, context.CancellationToken);
-        if (!validation.IsValid || suggestion.Question != "" || suggestion.Language != "")
-        {
-            Console.Error.WriteLine(ErrorMessages.LlmResponseInvalid);
-            throw new HttpException(ApiError.ProjectAiUnavailable);
-        }
-
-        var categoryIds = catalog.Categories.Select(category => category.Id).ToHashSet();
-        var skillIds = catalog.Skills.Select(skill => skill.Id).ToHashSet();
-        if (
-            draft.Positions!.Any(position =>
-                position.IncludeCaptain
-                || !categoryIds.Contains(position.CategoryId)
-                || position.Skills!.Any(skill => !skillIds.Contains(skill.SkillId))
+            !await _suggestionValidator.IsValidAsync(
+                request,
+                suggestion,
+                catalog,
+                context.CancellationToken
             )
         )
         {
@@ -155,11 +135,19 @@ public sealed class TeamController(
             throw new HttpException(ApiError.ProjectAiUnavailable);
         }
 
+        if (suggestion.Positions is { Length: 0 })
+        {
+            await context.WriteJsonAsync(
+                new { question = suggestion.Question?.Trim(), language = suggestion.Language }
+            );
+            return;
+        }
+
         await context.WriteJsonAsync(
             new
             {
                 positions = JsonSerializer.SerializeToElement(
-                    draft.Positions,
+                    suggestion.Positions,
                     JsonSerializerOptions.Web
                 ),
             }

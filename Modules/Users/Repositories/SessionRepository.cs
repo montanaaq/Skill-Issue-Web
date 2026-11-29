@@ -101,8 +101,6 @@ public sealed class SessionRepository(NpgsqlDataSource dataSource) : ISessionRep
             return null;
         }
 
-        int revokedAtOrdinal = reader.GetOrdinal("revoked_at");
-
         return new Session
         {
             Id = reader.GetInt32(idOrdinal),
@@ -110,9 +108,7 @@ public sealed class SessionRepository(NpgsqlDataSource dataSource) : ISessionRep
             TokenHash = reader.GetFieldValue<byte[]>(reader.GetOrdinal("token_hash")),
             CreatedAt = reader.GetDateTime(reader.GetOrdinal("created_at")),
             ExpiresAt = reader.GetDateTime(reader.GetOrdinal("expires_at")),
-            RevokedAt = reader.IsDBNull(revokedAtOrdinal)
-                ? null
-                : reader.GetDateTime(revokedAtOrdinal),
+            RevokedAt = reader.GetNullableFieldValue<DateTime>(reader.GetOrdinal("revoked_at")),
         };
     }
 }

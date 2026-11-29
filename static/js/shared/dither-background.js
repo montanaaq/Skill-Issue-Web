@@ -239,7 +239,6 @@ if (context) {
                     Math.min(0.78, (density - 0.24) * 1.35) * vignette;
                 const color = warp > 0.35 ? darkAccent : accent;
 
-                // Share one noise sample across four dots, each with its own Bayer threshold.
                 const tile = matrixRow + (x % 4) * 2;
                 const dot = (y * stride + x) * 2;
                 dots[dot] = coverage > thresholds[tile] ? color : 0;

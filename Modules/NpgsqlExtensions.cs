@@ -4,7 +4,7 @@ using SkillIssue.Http.Errors;
 
 namespace SkillIssue.Modules;
 
-internal static class NpgsqlCommandExtensions
+internal static class NpgsqlExtensions
 {
     public static async Task<T> ExecuteJsonAsync<T>(
         this NpgsqlCommand command,
@@ -31,5 +31,11 @@ internal static class NpgsqlCommandExtensions
     {
         object? result = await command.ExecuteScalarAsync(cancellationToken);
         return result is null or DBNull ? null : (T)result;
+    }
+
+    public static T? GetNullableFieldValue<T>(this NpgsqlDataReader reader, int ordinal)
+        where T : struct
+    {
+        return reader.IsDBNull(ordinal) ? null : reader.GetFieldValue<T>(ordinal);
     }
 }
