@@ -108,6 +108,7 @@ public sealed class UserController(IAuthService authService, IUserRepository rep
                 email = user.Email,
                 fullName = user.FullName,
                 role = user.Role.ToString().ToLowerInvariant(),
+                llmRequestsUsed = user.LlmRequestsUsed,
             }
         );
     }

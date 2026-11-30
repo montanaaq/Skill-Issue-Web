@@ -103,7 +103,7 @@ public sealed class TeamController(
 
     public async Task SuggestAsync(RequestContext context)
     {
-        _ = context.User ?? throw new HttpException(ApiError.Unauthorized);
+        var user = context.User ?? throw new HttpException(ApiError.Unauthorized);
         var body = await context.ReadJsonAsync<SuggestTeamRequest>();
         var request = new SuggestTeamRequest(body.Name?.Trim(), body.Description?.Trim());
         var validation = await _suggestRequestValidator.ValidateAsync(
@@ -135,6 +135,7 @@ public sealed class TeamController(
             throw new HttpException(ApiError.ProjectAiUnavailable);
         }
 
+        await userRepository.IncrementLlmRequestsUsedAsync(user.Id, context.CancellationToken);
         if (suggestion.Positions is { Length: 0 })
         {
             await context.WriteJsonAsync(
@@ -195,6 +196,7 @@ public sealed class TeamController(
         );
         var project = projects.FirstOrDefault() ?? throw new HttpException(ApiError.NotFound);
         string explanation = await aiService.ExplainAsync(project, context.CancellationToken);
+        await userRepository.IncrementLlmRequestsUsedAsync(user.Id, context.CancellationToken);
         await context.WriteJsonAsync(new { explanation });
     }
 

@@ -18,6 +18,8 @@ public interface IUserRepository
 
     Task<User?> FindByIdAsync(int userId, CancellationToken cancellationToken);
 
+    Task IncrementLlmRequestsUsedAsync(int userId, CancellationToken cancellationToken);
+
     Task<JsonElement> GetProfileAsync(int userId, CancellationToken cancellationToken);
     Task<bool> SaveSkillsAsync(
         int userId,
@@ -33,6 +35,13 @@ public interface IUserRepository
 
 public sealed class UserRepository(NpgsqlDataSource dataSource) : IUserRepository
 {
+    public async Task IncrementLlmRequestsUsedAsync(int userId, CancellationToken cancellationToken)
+    {
+        await using var command = dataSource.CreateCommand("CALL public.increment_llm_requests_used($1)");
+        command.Parameters.AddWithValue(userId);
+        await command.ExecuteNonQueryAsync(cancellationToken);
+    }
+
     public async Task<JsonElement> GetProfileAsync(int userId, CancellationToken cancellationToken)
     {
         await using var command = dataSource.CreateCommand("SELECT public.get_user_profile($1)");
@@ -138,6 +147,7 @@ public sealed class UserRepository(NpgsqlDataSource dataSource) : IUserRepositor
             PasswordHash = reader.GetString(reader.GetOrdinal("password_hash")),
             Role = Enum.Parse<UserRole>(reader.GetString(reader.GetOrdinal("role")), true),
             ShowInRecommendations = reader.GetBoolean(reader.GetOrdinal("show_in_recommendations")),
+            LlmRequestsUsed = reader.GetInt32(reader.GetOrdinal("llm_requests_used")),
             CreatedAt = reader.GetDateTime(reader.GetOrdinal("created_at")),
             UpdatedAt = reader.GetDateTime(reader.GetOrdinal("updated_at")),
         };

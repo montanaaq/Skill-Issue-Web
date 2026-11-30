@@ -20,6 +20,7 @@ CREATE TABLE users (
     password_hash VARCHAR(255) NOT NULL,
     role VARCHAR(16) NOT NULL DEFAULT 'user',
     show_in_recommendations BOOLEAN NOT NULL DEFAULT FALSE,
+    llm_requests_used INTEGER NOT NULL DEFAULT 0 CHECK (llm_requests_used >= 0),
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CHECK (role IN ('user', 'admin')),

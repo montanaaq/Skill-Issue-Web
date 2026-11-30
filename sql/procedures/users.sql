@@ -1,4 +1,11 @@
 BEGIN;
+CREATE OR REPLACE PROCEDURE public.increment_llm_requests_used(IN request_user_id INTEGER)
+LANGUAGE sql AS $$
+UPDATE public.users
+SET llm_requests_used = llm_requests_used + 1
+WHERE id = request_user_id;
+$$;
+
 DROP ROUTINE IF EXISTS public.save_user_social_links(INTEGER, JSONB);
 CREATE PROCEDURE public.save_user_social_links(IN profile_user_id INTEGER, IN links JSONB) LANGUAGE plpgsql AS $$ BEGIN PERFORM 1
 FROM public.users
