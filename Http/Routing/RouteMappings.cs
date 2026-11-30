@@ -87,6 +87,13 @@ internal static class RouteMappings
             teams.ExplainRecommendationAsync
         );
         router.Map("POST", "/api/teams", teams.CreateAsync);
+        router.Map("DELETE", "/api/teams/{teamId}", teams.DeleteAsync);
+        router.Map(
+            "DELETE",
+            "/api/teams/{teamId}/positions/{positionId}",
+            teams.DeletePositionAsync
+        );
+        router.Map("DELETE", "/api/teams/{teamId}/members/{memberId}", teams.RemoveMemberAsync);
         router.Map("POST", "/api/teams/{teamId}/applications", teams.ApplyAsync);
         router.Map(
             "POST",

@@ -25,9 +25,81 @@ public sealed class TeamController(
     private readonly SuggestTeamRequestValidator _suggestRequestValidator = new();
     private readonly TeamSuggestionValidator _suggestionValidator = new();
 
+    public async Task DeleteAsync(RequestContext context)
+    {
+        var user = context.AuthenticatedUser;
+        if (!int.TryParse(context.RouteValues["teamId"], out int teamId) || teamId <= 0)
+        {
+            throw new HttpException(ApiError.BadRequest);
+        }
+
+        if (!await repository.DeleteAsync(teamId, user.Id, context.CancellationToken))
+        {
+            throw new HttpException(ApiError.NotFound);
+        }
+
+        context.Response.StatusCode = (int)HttpStatusCode.NoContent;
+    }
+
+    public async Task DeletePositionAsync(RequestContext context)
+    {
+        var user = context.AuthenticatedUser;
+        if (
+            !int.TryParse(context.RouteValues["teamId"], out int teamId)
+            || teamId <= 0
+            || !int.TryParse(context.RouteValues["positionId"], out int positionId)
+            || positionId <= 0
+        )
+        {
+            throw new HttpException(ApiError.BadRequest);
+        }
+
+        if (
+            !await repository.DeletePositionAsync(
+                teamId,
+                positionId,
+                user.Id,
+                context.CancellationToken
+            )
+        )
+        {
+            throw new HttpException(ApiError.NotFound);
+        }
+
+        context.Response.StatusCode = (int)HttpStatusCode.NoContent;
+    }
+
+    public async Task RemoveMemberAsync(RequestContext context)
+    {
+        var user = context.AuthenticatedUser;
+        if (
+            !int.TryParse(context.RouteValues["teamId"], out int teamId)
+            || teamId <= 0
+            || !int.TryParse(context.RouteValues["memberId"], out int memberId)
+            || memberId <= 0
+        )
+        {
+            throw new HttpException(ApiError.BadRequest);
+        }
+
+        if (
+            !await repository.RemoveMemberAsync(
+                teamId,
+                memberId,
+                user.Id,
+                context.CancellationToken
+            )
+        )
+        {
+            throw new HttpException(ApiError.NotFound);
+        }
+
+        context.Response.StatusCode = (int)HttpStatusCode.NoContent;
+    }
+
     public async Task MyProjectsAsync(RequestContext context)
     {
-        var user = context.User ?? throw new HttpException(ApiError.Unauthorized);
+        var user = context.AuthenticatedUser;
         var projects = await repository.GetMyProjectsAsync(user.Id, context.CancellationToken);
         await context.WriteJsonAsync(
             JsonSerializer.SerializeToElement(projects, JsonSerializerOptions.Web)
@@ -72,6 +144,7 @@ public sealed class TeamController(
             skillIds.Distinct().ToArray(),
             request.Before ?? int.MaxValue,
             context.User?.Id,
+            PageSize + 1,
             context.CancellationToken,
             matchAnySkill: true
         );
@@ -90,7 +163,7 @@ public sealed class TeamController(
 
     public async Task CreateAsync(RequestContext context)
     {
-        var user = context.User ?? throw new HttpException(ApiError.Unauthorized);
+        var user = context.AuthenticatedUser;
         var request = await context.ReadJsonAsync<CreateTeamRequest>();
 
         await _validator.ValidateAndThrowAsync(request, context.CancellationToken);
@@ -103,7 +176,7 @@ public sealed class TeamController(
 
     public async Task SuggestAsync(RequestContext context)
     {
-        var user = context.User ?? throw new HttpException(ApiError.Unauthorized);
+        var user = context.AuthenticatedUser;
         var body = await context.ReadJsonAsync<SuggestTeamRequest>();
         var request = new SuggestTeamRequest(body.Name?.Trim(), body.Description?.Trim());
         var validation = await _suggestRequestValidator.ValidateAsync(
@@ -157,7 +230,7 @@ public sealed class TeamController(
 
     public async Task RecommendationsAsync(RequestContext context)
     {
-        var user = context.User ?? throw new HttpException(ApiError.Unauthorized);
+        var user = context.AuthenticatedUser;
         var projects = await repository.GetRecommendationsAsync(
             user.Id,
             null,
@@ -182,7 +255,7 @@ public sealed class TeamController(
 
     public async Task ExplainRecommendationAsync(RequestContext context)
     {
-        var user = context.User ?? throw new HttpException(ApiError.Unauthorized);
+        var user = context.AuthenticatedUser;
         if (!int.TryParse(context.RouteValues["positionId"], out int positionId) || positionId <= 0)
         {
             throw new HttpException(ApiError.BadRequest);
@@ -202,7 +275,7 @@ public sealed class TeamController(
 
     public async Task ApplyAsync(RequestContext context)
     {
-        var user = context.User ?? throw new HttpException(ApiError.Unauthorized);
+        var user = context.AuthenticatedUser;
         var request = await context.ReadJsonAsync<CreateApplicationRequest>();
         _ = int.TryParse(context.RouteValues["teamId"], out int teamId);
         request.TeamId = teamId;
@@ -223,7 +296,7 @@ public sealed class TeamController(
 
     public async Task ResolveApplicationAsync(RequestContext context)
     {
-        var user = context.User ?? throw new HttpException(ApiError.Unauthorized);
+        var user = context.AuthenticatedUser;
         if (
             !int.TryParse(context.RouteValues["teamId"], out int teamId)
             || teamId <= 0

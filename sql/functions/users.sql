@@ -17,10 +17,6 @@ SELECT u.*
 FROM public.users AS u
 WHERE u.id = user_id;
 $$;
-CREATE INDEX IF NOT EXISTS team_members_current_user_idx ON public.team_members (user_id, team_id)
-WHERE left_at IS NULL;
-CREATE INDEX IF NOT EXISTS applications_applicant_idx ON public.applications (applicant_id, created_at DESC);
-CREATE INDEX IF NOT EXISTS applications_position_idx ON public.applications (position_id);
 CREATE OR REPLACE FUNCTION public.get_user_profile(profile_user_id INTEGER) RETURNS JSONB LANGUAGE plpgsql STABLE AS $$
 DECLARE social_links JSONB;
 user_skills TEXT [];

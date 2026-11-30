@@ -14,6 +14,8 @@ public sealed class RequestContext(HttpListenerContext context, CancellationToke
     public CancellationToken CancellationToken { get; } = cancellationToken;
     public Session? Session { get; internal set; }
     public User? User { get; internal set; }
+    public User AuthenticatedUser =>
+        User ?? throw new InvalidOperationException(ErrorMessages.AuthenticatedUserMissing);
     public UserRole Role => User?.Role ?? UserRole.Guest;
     public string Path => Request.Url?.AbsolutePath ?? "/";
     internal bool IsApiRequest =>

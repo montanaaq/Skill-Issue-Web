@@ -1,0 +1,1 @@
+DROP ROUTINE IF EXISTS public.renew_session(INTEGER, TIMESTAMPTZ);

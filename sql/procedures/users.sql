@@ -1,4 +1,3 @@
-BEGIN;
 CREATE OR REPLACE PROCEDURE public.increment_llm_requests_used(IN request_user_id INTEGER)
 LANGUAGE sql AS $$
 UPDATE public.users
@@ -6,8 +5,7 @@ SET llm_requests_used = llm_requests_used + 1
 WHERE id = request_user_id;
 $$;
 
-DROP ROUTINE IF EXISTS public.save_user_social_links(INTEGER, JSONB);
-CREATE PROCEDURE public.save_user_social_links(IN profile_user_id INTEGER, IN links JSONB) LANGUAGE plpgsql AS $$ BEGIN PERFORM 1
+CREATE OR REPLACE PROCEDURE public.save_user_social_links(IN profile_user_id INTEGER, IN links JSONB) LANGUAGE plpgsql AS $$ BEGIN PERFORM 1
 FROM public.users
 WHERE id = profile_user_id FOR
 UPDATE;
@@ -20,7 +18,6 @@ SELECT profile_user_id,
 FROM jsonb_to_recordset(links) AS link(network TEXT, url TEXT);
 END;
 $$;
-DROP ROUTINE IF EXISTS public.save_user_skills(INTEGER, INTEGER []);
 CREATE OR REPLACE PROCEDURE public.save_user_skills(
     IN profile_user_id INTEGER,
     IN requested_skills JSONB,
@@ -66,4 +63,3 @@ BEGIN
 END;
 $$;
 
-COMMIT;

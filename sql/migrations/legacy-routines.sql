@@ -1,0 +1,11 @@
+DROP FUNCTION IF EXISTS public.get_team_catalog();
+DROP FUNCTION IF EXISTS public.get_project_recommendations(INTEGER, INTEGER);
+DROP ROUTINE IF EXISTS public.apply_to_team_position(INTEGER, INTEGER, INTEGER, TEXT);
+DROP ROUTINE IF EXISTS public.save_user_social_links(INTEGER, JSONB);
+DROP ROUTINE IF EXISTS public.save_user_skills(INTEGER, INTEGER []);
+DROP ROUTINE IF EXISTS public.revoke_session(BYTEA);
+DROP FUNCTION IF EXISTS public.search_teams(INTEGER[], INTEGER, INTEGER, BOOLEAN);
+DROP FUNCTION IF EXISTS public.search_teams(INTEGER[], INTEGER, BOOLEAN);
+DROP FUNCTION IF EXISTS public.search_teams(INTEGER[], INTEGER, INTEGER);
+DROP FUNCTION IF EXISTS public.search_teams(INTEGER[], INTEGER);
+DROP FUNCTION IF EXISTS public.create_team(INTEGER, TEXT, TEXT, TEXT, INTEGER, INTEGER[]);

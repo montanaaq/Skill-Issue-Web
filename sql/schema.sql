@@ -162,6 +162,8 @@ CREATE TABLE team_member_positions (
 );
 CREATE UNIQUE INDEX team_member_positions_active_unique ON team_member_positions (membership_id, position_id)
 WHERE ended_at IS NULL;
+CREATE UNIQUE INDEX team_member_positions_occupied_unique ON team_member_positions (position_id)
+WHERE ended_at IS NULL;
 -- 12. Applications to positions
 CREATE TABLE applications (
     id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -233,3 +235,14 @@ CREATE TABLE team_events (
         OR subject_user_id IS NOT NULL
     )
 );
+CREATE INDEX team_positions_open_team_idx ON team_positions (team_id)
+WHERE is_open
+    AND deleted_at IS NULL;
+
+CREATE INDEX team_members_current_user_idx ON team_members (user_id, team_id)
+WHERE left_at IS NULL;
+
+CREATE INDEX applications_applicant_idx ON applications (applicant_id, created_at DESC);
+
+CREATE INDEX applications_position_idx ON applications (position_id);
+

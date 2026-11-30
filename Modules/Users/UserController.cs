@@ -18,7 +18,7 @@ public sealed class UserController(IAuthService authService, IUserRepository rep
 
     public async Task ProfileAsync(RequestContext context)
     {
-        var user = context.User ?? throw new HttpException(ApiError.Unauthorized);
+        var user = context.AuthenticatedUser;
         await context.WriteJsonAsync(
             await repository.GetProfileAsync(user.Id, context.CancellationToken)
         );
@@ -26,7 +26,7 @@ public sealed class UserController(IAuthService authService, IUserRepository rep
 
     public async Task SaveSocialLinksAsync(RequestContext context)
     {
-        var user = context.User ?? throw new HttpException(ApiError.Unauthorized);
+        var user = context.AuthenticatedUser;
         var request = await context.ReadJsonAsync<UpdateSocialLinksRequest>();
 
         await _socialLinksValidator.ValidateAndThrowAsync(request, context.CancellationToken);
@@ -37,7 +37,7 @@ public sealed class UserController(IAuthService authService, IUserRepository rep
 
     public async Task SaveSkillsAsync(RequestContext context)
     {
-        var user = context.User ?? throw new HttpException(ApiError.Unauthorized);
+        var user = context.AuthenticatedUser;
         var skills = await context.ReadJsonAsync<UpdateSkillRequest[]>();
         var validation = await _skillsValidator.ValidateAsync(skills, context.CancellationToken);
 
@@ -99,7 +99,7 @@ public sealed class UserController(IAuthService authService, IUserRepository rep
 
     public async Task MeAsync(RequestContext context)
     {
-        var user = context.User ?? throw new HttpException(ApiError.Unauthorized);
+        var user = context.AuthenticatedUser;
 
         await context.WriteJsonAsync(
             new

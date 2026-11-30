@@ -2,12 +2,24 @@ using System.Text.Json;
 using Npgsql;
 using NpgsqlTypes;
 using SkillIssue.Modules.Teams.Models;
-using SkillIssue.Modules.Teams.Services;
 
 namespace SkillIssue.Modules.Teams.Repositories;
 
 public interface ITeamRepository
 {
+    Task<bool> DeleteAsync(int teamId, int captainId, CancellationToken cancellationToken);
+    Task<bool> DeletePositionAsync(
+        int teamId,
+        int positionId,
+        int captainId,
+        CancellationToken cancellationToken
+    );
+    Task<bool> RemoveMemberAsync(
+        int teamId,
+        int memberId,
+        int captainId,
+        CancellationToken cancellationToken
+    );
     Task<List<MyProject>> GetMyProjectsAsync(int userId, CancellationToken cancellationToken);
     Task<TeamCatalog> GetCatalogAsync(CancellationToken cancellationToken);
     Task<ProjectRecommendation[]> GetRecommendationsAsync(
@@ -20,6 +32,7 @@ public interface ITeamRepository
         int[] skillIds,
         int beforeId,
         int? viewerId,
+        int limit,
         CancellationToken cancellationToken,
         bool matchAnySkill = false
     );
@@ -46,6 +59,50 @@ public interface ITeamRepository
 
 public sealed class TeamRepository(NpgsqlDataSource dataSource) : ITeamRepository
 {
+    public async Task<bool> DeleteAsync(
+        int teamId,
+        int captainId,
+        CancellationToken cancellationToken
+    )
+    {
+        await using var command = dataSource.CreateCommand("CALL public.delete_team($1, $2, NULL)");
+        command.Parameters.AddWithValue(teamId);
+        command.Parameters.AddWithValue(captainId);
+        return (bool)(await command.ExecuteScalarAsync(cancellationToken))!;
+    }
+
+    public async Task<bool> DeletePositionAsync(
+        int teamId,
+        int positionId,
+        int captainId,
+        CancellationToken cancellationToken
+    )
+    {
+        await using var command = dataSource.CreateCommand(
+            "CALL public.delete_team_position($1, $2, $3, NULL)"
+        );
+        command.Parameters.AddWithValue(teamId);
+        command.Parameters.AddWithValue(positionId);
+        command.Parameters.AddWithValue(captainId);
+        return (bool)(await command.ExecuteScalarAsync(cancellationToken))!;
+    }
+
+    public async Task<bool> RemoveMemberAsync(
+        int teamId,
+        int memberId,
+        int captainId,
+        CancellationToken cancellationToken
+    )
+    {
+        await using var command = dataSource.CreateCommand(
+            "CALL public.remove_team_member($1, $2, $3, NULL)"
+        );
+        command.Parameters.AddWithValue(teamId);
+        command.Parameters.AddWithValue(memberId);
+        command.Parameters.AddWithValue(captainId);
+        return (bool)(await command.ExecuteScalarAsync(cancellationToken))!;
+    }
+
     public async Task<List<MyProject>> GetMyProjectsAsync(
         int userId,
         CancellationToken cancellationToken
@@ -53,26 +110,7 @@ public sealed class TeamRepository(NpgsqlDataSource dataSource) : ITeamRepositor
     {
         await using var command = dataSource.CreateCommand("SELECT public.get_my_projects($1)");
         command.Parameters.AddWithValue(userId);
-        var projects = await command.ExecuteJsonAsync<List<MyProject>>(cancellationToken);
-
-        foreach (var project in projects)
-        {
-            if (project.IncomingApplications is not { } applications)
-            {
-                continue;
-            }
-
-            for (int index = 0; index < applications.Count; index++)
-            {
-                var application = applications[index];
-                applications[index] = application with
-                {
-                    Match = PositionMatchCalculator.Calculate(application.Match.Skills),
-                };
-            }
-        }
-
-        return projects;
+        return await command.ExecuteJsonAsync<List<MyProject>>(cancellationToken);
     }
 
     public async Task<TeamCatalog> GetCatalogAsync(CancellationToken cancellationToken)
@@ -107,16 +145,18 @@ public sealed class TeamRepository(NpgsqlDataSource dataSource) : ITeamRepositor
         int[] skillIds,
         int beforeId,
         int? viewerId,
+        int limit,
         CancellationToken cancellationToken,
         bool matchAnySkill = false
     )
     {
         await using var command = dataSource.CreateCommand(
-            "SELECT * FROM public.search_teams($1, $2, $3, $4)"
+            "SELECT * FROM public.search_teams($1, $2, $3, $4, $5)"
         );
         command.Parameters.AddWithValue(skillIds);
         command.Parameters.AddWithValue(beforeId);
         command.Parameters.AddWithValue(NpgsqlDbType.Integer, (object?)viewerId ?? DBNull.Value);
+        command.Parameters.AddWithValue(limit);
         command.Parameters.AddWithValue(matchAnySkill);
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         var teams = new List<TeamSearchResult>();

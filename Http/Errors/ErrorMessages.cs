@@ -2,6 +2,8 @@ namespace SkillIssue.Http.Errors;
 
 public static class ErrorMessages
 {
+    public const string AuthenticatedUserMissing =
+        "An authenticated user is required in this request context.";
     public const string ValidationFailed = "Check the highlighted fields.";
     public const string RequiredField = "This field is required.";
     public const string InvalidField = "Enter a valid value.";

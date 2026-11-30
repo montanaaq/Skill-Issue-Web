@@ -38,6 +38,6 @@ fi
 
 PGHOST="$POSTGRES_HOST" PGPORT="$POSTGRES_PORT" PGDATABASE="$POSTGRES_DB" \
     PGUSER="$POSTGRES_USER" PGPASSWORD="$POSTGRES_PASSWORD" \
-    psql --no-psqlrc --no-password --set=ON_ERROR_STOP=1 \
-    --command 'DO $$ BEGIN PERFORM pg_advisory_lock(hashtext($name$skillissue.sql.update$name$)); END; $$;' \
+    psql --no-psqlrc --no-password --single-transaction --set=ON_ERROR_STOP=1 \
+    --command 'DO $$ BEGIN PERFORM pg_advisory_xact_lock(hashtext($name$skillissue.sql.update$name$)); END; $$;' \
     "$@"

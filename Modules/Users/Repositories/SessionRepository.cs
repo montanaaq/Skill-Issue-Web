@@ -66,7 +66,7 @@ public sealed class SessionRepository(NpgsqlDataSource dataSource) : ISessionRep
     )
     {
         await using var command = dataSource.CreateCommand(
-            "CALL public.renew_session($1, $2, NULL, NULL, NULL, NULL, NULL, NULL)"
+            "SELECT * FROM public.extend_session($1, $2)"
         );
 
         command.Parameters.AddWithValue(sessionId);
@@ -95,15 +95,9 @@ public sealed class SessionRepository(NpgsqlDataSource dataSource) : ISessionRep
             return null;
         }
 
-        int idOrdinal = reader.GetOrdinal("id");
-        if (reader.IsDBNull(idOrdinal))
-        {
-            return null;
-        }
-
         return new Session
         {
-            Id = reader.GetInt32(idOrdinal),
+            Id = reader.GetInt32(reader.GetOrdinal("id")),
             UserId = reader.GetInt32(reader.GetOrdinal("user_id")),
             TokenHash = reader.GetFieldValue<byte[]>(reader.GetOrdinal("token_hash")),
             CreatedAt = reader.GetDateTime(reader.GetOrdinal("created_at")),

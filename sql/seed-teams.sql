@@ -220,9 +220,18 @@ team_id := public.create_team(
     captain,
     demo.name,
     demo.description,
-    demo.title,
-    category,
-    required_skills
+    jsonb_build_array(jsonb_build_object(
+        'title', demo.title,
+        'categoryId', category,
+        'count', 1,
+        'includeCaptain', FALSE,
+        'skills', (
+            SELECT jsonb_agg(jsonb_build_object(
+                'skillId', skill_id, 'requiredLevel', 1, 'importance', 2
+            ))
+            FROM unnest(required_skills) selected(skill_id)
+        )
+    ))
 );
 IF team_id IS NULL THEN RAISE EXCEPTION 'The team seed requires active skills and position categories.';
 END IF;

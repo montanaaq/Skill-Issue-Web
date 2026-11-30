@@ -1,124 +1,125 @@
-CREATE INDEX IF NOT EXISTS team_positions_open_team_idx ON public.team_positions (team_id)
-WHERE is_open
-    AND deleted_at IS NULL;
-CREATE OR REPLACE FUNCTION public.get_my_projects(viewer_id INTEGER) RETURNS JSONB LANGUAGE sql STABLE AS $$
-SELECT COALESCE(
+CREATE OR REPLACE FUNCTION public.get_position_match(
+        position_id_to_match INTEGER,
+        candidate_id INTEGER
+    ) RETURNS TABLE (percent NUMERIC, skills JSONB) LANGUAGE sql STABLE AS $$
+SELECT 100 * sum(
+        LEAST(COALESCE(us.skill_level, 0), r.required_level)::NUMERIC / r.required_level * r.importance
+    ) / sum(r.importance),
+    COALESCE(
         jsonb_agg(
             jsonb_build_object(
-                'id',
-                t.id,
                 'name',
-                t.name,
-                'description',
-                t.description,
-                'role',
-                CASE
-                    WHEN t.captain_id = viewer_id THEN 'Captain'
-                    ELSE 'Member'
-                END,
-                'status',
-                CASE
-                    WHEN t.closed_at IS NULL THEN 'Active'
-                    ELSE 'Closed'
-                END,
-                'memberCount',
-                (
-                    SELECT count(*)::INTEGER
-                    FROM public.team_members m
-                    WHERE m.team_id = t.id
-                        AND m.left_at IS NULL
-                ),
-                'positions',
-                ARRAY(
-                    SELECT mp.position_title_at_assignment
-                    FROM public.team_member_positions mp
-                    WHERE mp.membership_id = membership.id
-                        AND mp.ended_at IS NULL
-                    ORDER BY mp.id
-                ),
-                'incomingApplications',
-                CASE
-                    WHEN t.captain_id = viewer_id THEN COALESCE(
-                        (
-                            SELECT jsonb_agg(
-                                    jsonb_build_object(
-                                        'id',
-                                        a.id,
-                                        'applicantName',
-                                        u.full_name,
-                                        'applicantEmail',
-                                        u.email,
-                                        'position',
-                                        p.title,
-                                        'coverLetter',
-                                        a.cover_letter,
-                                        'status',
-                                        a.status,
-                                        'resolutionReason',
-                                        a.resolution_reason,
-                                        'createdAt',
-                                        a.created_at,
-                                        'canAccept',
-                                        t.closed_at IS NULL
-                                        AND p.is_open
-                                        AND p.deleted_at IS NULL,
-                                        'match',
-                                        jsonb_build_object(
-                                            'skills',
-                                            COALESCE(
-                                                (
-                                                    SELECT jsonb_agg(
-                                                            jsonb_build_object(
-                                                                'name',
-                                                                s.name,
-                                                                'requiredLevel',
-                                                                r.required_level,
-                                                                'importance',
-                                                                r.importance,
-                                                                'candidateLevel',
-                                                                us.skill_level
-                                                            )
-                                                            ORDER BY r.importance DESC,
-                                                                s.name,
-                                                                s.id
-                                                        )
-                                                    FROM public.position_required_skills r
-                                                        JOIN public.skills s ON s.id = r.skill_id
-                                                        LEFT JOIN public.user_skills us ON us.user_id = a.applicant_id
-                                                        AND us.skill_id = r.skill_id
-                                                    WHERE r.position_id = p.id
-                                                ),
-                                                '[]'::JSONB
-                                            )
-                                        )
-                                    )
-                                    ORDER BY (a.status = 'pending') DESC,
-                                        a.created_at DESC,
-                                        a.id DESC
-                                )
-                            FROM public.team_positions p
-                                JOIN public.applications a ON a.position_id = p.id
-                                JOIN public.users u ON u.id = a.applicant_id
-                            WHERE p.team_id = t.id
-                        ),
-                        '[]'::JSONB
-                    )
-                END
+                s.name,
+                'requiredLevel',
+                r.required_level,
+                'importance',
+                r.importance,
+                'candidateLevel',
+                us.skill_level
             )
-            ORDER BY t.name,
-                t.id
+            ORDER BY r.importance DESC,
+                s.name,
+                s.id
         ),
         '[]'::JSONB
     )
-FROM public.team_members membership
-    JOIN public.teams t ON t.id = membership.team_id
-WHERE membership.user_id = viewer_id
-    AND membership.left_at IS NULL
-    AND t.deleted_at IS NULL;
+FROM public.position_required_skills r
+    JOIN public.skills s ON s.id = r.skill_id
+    AND s.is_active
+    JOIN public.skill_categories c ON c.id = s.category_id
+    AND c.is_active
+    LEFT JOIN public.user_skills us ON us.skill_id = r.skill_id
+    AND us.user_id = candidate_id
+WHERE r.position_id = position_id_to_match;
 $$;
-BEGIN;
-DROP FUNCTION IF EXISTS public.get_team_catalog();
-CREATE FUNCTION public.get_team_catalog() RETURNS TABLE (
+CREATE OR REPLACE FUNCTION public.get_my_projects(viewer_id INTEGER) RETURNS JSONB LANGUAGE sql STABLE AS $$ WITH viewer_teams AS (
+        SELECT t.id,
+            t.name,
+            t.description,
+            t.captain_id,
+            t.closed_at,
+            m.id AS membership_id
+        FROM public.team_members m
+            JOIN public.teams t ON t.id = m.team_id
+        WHERE m.user_id = viewer_id
+            AND m.left_at IS NULL
+            AND t.deleted_at IS NULL
+    ),
+    projects AS (
+        SELECT t.id,
+            t.name,
+            t.description,
+            CASE
+                WHEN t.captain_id = viewer_id THEN 'Captain'
+                ELSE 'Member'
+            END AS role,
+            CASE
+                WHEN t.closed_at IS NULL THEN 'Active'
+                ELSE 'Closed'
+            END AS status,
+            (
+                SELECT count(*)
+                FROM public.team_members m
+                WHERE m.team_id = t.id
+                    AND m.left_at IS NULL
+            ) AS "memberCount",
+            ARRAY(
+                SELECT mp.position_title_at_assignment
+                FROM public.team_member_positions mp
+                WHERE mp.membership_id = t.membership_id
+                    AND mp.ended_at IS NULL
+                ORDER BY mp.id
+            ) AS positions,
+            CASE
+                WHEN t.captain_id = viewer_id THEN (
+                    SELECT COALESCE(
+                            jsonb_agg(
+                                to_jsonb(applicant)
+                                ORDER BY (applicant.status = 'pending') DESC,
+                                    applicant."createdAt" DESC,
+                                    applicant.id DESC
+                            ),
+                            '[]'::JSONB
+                        )
+                    FROM (
+                            SELECT a.id,
+                                u.full_name AS "applicantName",
+                                u.email AS "applicantEmail",
+                                p.title AS position,
+                                a.cover_letter AS "coverLetter",
+                                a.status,
+                                a.resolution_reason AS "resolutionReason",
+                                a.created_at AS "createdAt",
+                                t.closed_at IS NULL
+                                AND p.is_open
+                                AND p.deleted_at IS NULL AS "canAccept",
+                                jsonb_build_object(
+                                    'percent',
+                                    round(m.percent, 2),
+                                    'skills',
+                                    m.skills
+                                ) AS match
+                            FROM public.team_positions p
+                                JOIN public.applications a ON a.position_id = p.id
+                                JOIN public.users u ON u.id = a.applicant_id
+                                CROSS JOIN LATERAL public.get_position_match(p.id, a.applicant_id) m
+                            WHERE p.team_id = t.id
+                        ) applicant
+                )
+            END AS "incomingApplications"
+        FROM viewer_teams t
+    )
+SELECT COALESCE(
+        jsonb_agg(
+            to_jsonb(projects)
+            ORDER BY name,
+                id
+        ),
+        '[]'::JSONB
+    )
+FROM projects;
+$$;
+CREATE OR REPLACE FUNCTION public.get_team_catalog() RETURNS TABLE (
     kind TEXT,
     id INTEGER,
     name TEXT,
@@ -170,178 +171,94 @@ WHERE c.is_active
 ORDER BY 1,
     3;
 $$;
-COMMIT;
-BEGIN;
-DROP FUNCTION IF EXISTS public.search_teams(INTEGER [], INTEGER, INTEGER);
-DROP FUNCTION IF EXISTS public.search_teams(INTEGER [], INTEGER);
 CREATE OR REPLACE FUNCTION public.search_teams(
-        selected_skills INTEGER [],
-        before_id INTEGER,
-        match_any_skill BOOLEAN DEFAULT FALSE
-    ) RETURNS TABLE (
-        id INTEGER,
-        name TEXT,
-        description TEXT,
-        member_count INTEGER,
-        positions TEXT [],
-        required_skills TEXT [],
-        position_ids INTEGER []
-    ) LANGUAGE sql STABLE AS $$
-SELECT t.id,
-    t.name::TEXT,
-    t.description::TEXT,
-    (
-        SELECT count(*)::INTEGER
-        FROM public.team_members m
-        WHERE m.team_id = t.id
-            AND m.left_at IS NULL
-    ),
-    ARRAY(
-        SELECT p.title::TEXT
-        FROM public.team_positions p
-        WHERE p.team_id = t.id
-            AND p.is_open
-            AND p.deleted_at IS NULL
-        ORDER BY p.id
-    ),
-    ARRAY(
-        SELECT DISTINCT s.name::TEXT
-        FROM public.team_positions p
-            JOIN public.position_required_skills r ON r.position_id = p.id
-            JOIN public.skills s ON s.id = r.skill_id
-            JOIN public.skill_categories c ON c.id = s.category_id
-        WHERE p.team_id = t.id
-            AND p.is_open
-            AND p.deleted_at IS NULL
-            AND c.is_active
-        ORDER BY s.name::TEXT
-    ),
-    ARRAY(
-        SELECT p.id
-        FROM public.team_positions p
-        WHERE p.team_id = t.id
-            AND p.is_open
-            AND p.deleted_at IS NULL
-        ORDER BY p.id
-    )
-FROM public.teams t
-WHERE t.closed_at IS NULL
-    AND t.deleted_at IS NULL
-    AND t.id < before_id
-    AND EXISTS (
-        SELECT 1
-        FROM public.team_positions p
-        WHERE p.team_id = t.id
-            AND p.is_open
-            AND p.deleted_at IS NULL
-    )
-    AND (
-        COALESCE(cardinality(selected_skills), 0) = 0
-        OR (
-            SELECT count(*)
-            FROM unnest(selected_skills) AS selected(skill_id)
-            WHERE EXISTS (
+    selected_skills INTEGER[],
+    before_id INTEGER,
+    viewer_id INTEGER,
+    result_limit INTEGER,
+    match_any_skill BOOLEAN DEFAULT FALSE
+) RETURNS TABLE (
+    id INTEGER,
+    name TEXT,
+    description TEXT,
+    member_count INTEGER,
+    positions TEXT[],
+    required_skills TEXT[],
+    position_ids INTEGER[],
+    is_member BOOLEAN,
+    application_positions JSONB,
+    has_pending_application BOOLEAN
+) LANGUAGE sql STABLE AS $$
+WITH open_positions AS (
+    SELECT p.id, p.team_id, p.title, p.category_id
+    FROM public.team_positions p
+    JOIN public.teams t ON t.id = p.team_id
+    WHERE p.is_open AND p.deleted_at IS NULL
+        AND t.closed_at IS NULL AND t.deleted_at IS NULL
+        AND t.id < before_id
+), page AS (
+    SELECT t.*
+    FROM public.teams t
+    WHERE t.id < before_id AND t.closed_at IS NULL AND t.deleted_at IS NULL
+        AND EXISTS (SELECT 1 FROM open_positions p WHERE p.team_id = t.id)
+        AND (
+            COALESCE(cardinality(selected_skills), 0) = 0
+            OR (
+                SELECT count(*)
+                FROM unnest(selected_skills) selected(skill_id)
+                WHERE EXISTS (
                     SELECT 1
-                    FROM public.team_positions p
-                        JOIN public.position_required_skills r ON r.position_id = p.id
-                        JOIN public.skills s ON s.id = r.skill_id
-                        JOIN public.skill_categories c ON c.id = s.category_id
-                    WHERE p.team_id = t.id
-                        AND p.is_open
-                        AND p.deleted_at IS NULL
-                        AND s.is_active
-                        AND c.is_active
-                        AND r.skill_id = selected.skill_id
+                    FROM open_positions p
+                    JOIN public.position_required_skills r ON r.position_id = p.id
+                    JOIN public.skills s ON s.id = r.skill_id AND s.is_active
+                    JOIN public.skill_categories c ON c.id = s.category_id AND c.is_active
+                    WHERE p.team_id = t.id AND r.skill_id = selected.skill_id
                 )
-        ) >= CASE
-            WHEN match_any_skill THEN 1
-            ELSE cardinality(selected_skills)
-        END
-    )
-ORDER BY t.id DESC
-LIMIT 13;
-$$;
-CREATE OR REPLACE FUNCTION public.search_teams(
-        selected_skills INTEGER [],
-        before_id INTEGER,
-        viewer_id INTEGER,
-        match_any_skill BOOLEAN DEFAULT FALSE
-    ) RETURNS TABLE (
-        id INTEGER,
-        name TEXT,
-        description TEXT,
-        member_count INTEGER,
-        positions TEXT [],
-        required_skills TEXT [],
-        position_ids INTEGER [],
-        is_member BOOLEAN,
-        application_positions JSONB,
-        has_pending_application BOOLEAN
-    ) LANGUAGE sql STABLE AS $$
-SELECT found.id,
-    found.name,
-    found.description,
-    found.member_count,
-    found.positions,
-    found.required_skills,
-    found.position_ids,
-    COALESCE(t.captain_id = viewer_id, FALSE)
-    OR EXISTS (
-        SELECT 1
-        FROM public.team_members m
-        WHERE m.team_id = found.id
-            AND m.user_id = viewer_id
-            AND m.left_at IS NULL
+            ) >= CASE WHEN match_any_skill THEN 1 ELSE cardinality(selected_skills) END
+        )
+    ORDER BY t.id DESC
+    LIMIT result_limit
+), page_positions AS (
+    SELECT p.*
+    FROM open_positions p
+    JOIN page t ON t.id = p.team_id
+), position_skills AS (
+    SELECT p.id AS position_id, p.team_id, s.name
+    FROM page_positions p
+    JOIN public.position_required_skills r ON r.position_id = p.id
+    JOIN public.skills s ON s.id = r.skill_id
+    JOIN public.skill_categories c ON c.id = s.category_id AND c.is_active
+)
+SELECT t.id, t.name::TEXT, t.description::TEXT,
+    (SELECT count(*)::INTEGER FROM public.team_members m WHERE m.team_id = t.id AND m.left_at IS NULL),
+    ARRAY(SELECT p.title::TEXT FROM page_positions p WHERE p.team_id = t.id ORDER BY p.id),
+    ARRAY(SELECT DISTINCT s.name::TEXT FROM position_skills s WHERE s.team_id = t.id ORDER BY s.name::TEXT),
+    ARRAY(SELECT p.id FROM page_positions p WHERE p.team_id = t.id ORDER BY p.id),
+    COALESCE(t.captain_id = viewer_id, FALSE) OR EXISTS (
+        SELECT 1 FROM public.team_members m
+        WHERE m.team_id = t.id AND m.user_id = viewer_id AND m.left_at IS NULL
     ),
     (
-        SELECT jsonb_agg(
-                jsonb_build_object(
-                    'id',
-                    p.id,
-                    'title',
-                    p.title,
-                    'category',
-                    c.name,
-                    'skills',
-                    ARRAY(
-                        SELECT s.name
-                        FROM public.position_required_skills r
-                            JOIN public.skills s ON s.id = r.skill_id
-                            JOIN public.skill_categories sc ON sc.id = s.category_id
-                        WHERE r.position_id = p.id
-                            AND sc.is_active
-                        ORDER BY s.name
-                    ),
-                    'hasPendingApplication',
-                    EXISTS (
-                        SELECT 1
-                        FROM public.applications a
-                        WHERE a.position_id = p.id
-                            AND a.applicant_id = viewer_id
-                            AND a.status = 'pending'
-                    )
-                )
-                ORDER BY p.id
+        SELECT jsonb_agg(jsonb_build_object(
+            'id', p.id, 'title', p.title, 'category', c.name,
+            'skills', ARRAY(SELECT s.name FROM position_skills s WHERE s.position_id = p.id ORDER BY s.name),
+            'hasPendingApplication', EXISTS (
+                SELECT 1 FROM public.applications a
+                WHERE a.position_id = p.id AND a.applicant_id = viewer_id AND a.status = 'pending'
             )
-        FROM public.team_positions p
-            JOIN public.position_categories c ON c.id = p.category_id
-        WHERE p.id = ANY(found.position_ids)
+        ) ORDER BY p.id)
+        FROM page_positions p
+        JOIN public.position_categories c ON c.id = p.category_id
+        WHERE p.team_id = t.id
     ),
     EXISTS (
-        SELECT 1
-        FROM public.applications a
-            JOIN public.team_positions p ON p.id = a.position_id
-        WHERE p.team_id = t.id
-            AND a.applicant_id = viewer_id
-            AND a.status = 'pending'
+        SELECT 1 FROM public.applications a
+        JOIN public.team_positions p ON p.id = a.position_id
+        WHERE p.team_id = t.id AND a.applicant_id = viewer_id AND a.status = 'pending'
     )
-FROM public.search_teams(selected_skills, before_id, match_any_skill) found
-    JOIN public.teams t ON t.id = found.id
-ORDER BY found.id DESC;
+FROM page t
+ORDER BY t.id DESC;
 $$;
-COMMIT;
-BEGIN;
-DROP FUNCTION IF EXISTS public.get_project_recommendations(INTEGER, INTEGER);
 CREATE OR REPLACE FUNCTION public.get_project_recommendations(
         candidate_id INTEGER,
         requested_position_id INTEGER,
@@ -379,53 +296,16 @@ CREATE OR REPLACE FUNCTION public.get_project_recommendations(
                     AND a.status = 'pending'
             )
     ),
-    position_matches AS (
-        SELECT p.id,
-            p.team_id,
-            p.title,
-            p.category,
-            100 * sum(
-                LEAST(COALESCE(us.skill_level, 0), r.required_level)::NUMERIC / r.required_level * r.importance
-            ) / sum(r.importance) AS percent,
-            jsonb_agg(
-                jsonb_build_object(
-                    'name',
-                    s.name,
-                    'requiredLevel',
-                    r.required_level,
-                    'importance',
-                    r.importance,
-                    'candidateLevel',
-                    us.skill_level
-                )
-                ORDER BY s.name,
-                    s.id
-            ) AS skills
-        FROM open_positions p
-            JOIN public.position_required_skills r ON r.position_id = p.id
-            JOIN public.skills s ON s.id = r.skill_id
-            AND s.is_active
-            JOIN public.skill_categories c ON c.id = s.category_id
-            AND c.is_active
-            LEFT JOIN public.user_skills us ON us.skill_id = s.id
-            AND us.user_id = candidate_id
-        GROUP BY p.id,
-            p.team_id,
-            p.title,
-            p.category
-        HAVING count(us.skill_id) > 0
-    ),
     best_positions AS (
-        SELECT DISTINCT ON (team_id) id,
-            team_id,
-            title,
-            category,
-            percent,
-            skills
-        FROM position_matches
-        ORDER BY team_id,
-            percent DESC,
-            id
+        SELECT DISTINCT ON (p.team_id) p.*,
+            m.percent,
+            m.skills
+        FROM open_positions p
+            CROSS JOIN LATERAL public.get_position_match(p.id, candidate_id) m
+        WHERE m.percent > 0
+        ORDER BY p.team_id,
+            m.percent DESC,
+            p.id
     ),
     top_matches AS (
         SELECT id,
@@ -467,7 +347,6 @@ SELECT COALESCE(
 FROM top_matches m
     JOIN public.teams t ON t.id = m.team_id;
 $$;
-COMMIT;
 CREATE OR REPLACE FUNCTION public.create_team(
         captain INTEGER,
         team_name TEXT,
@@ -595,44 +474,4 @@ INSERT INTO public.team_events (team_id, event_type, actor_user_id)
 VALUES (new_team_id, 'team_created', captain);
 RETURN new_team_id;
 END;
-$$;
-CREATE OR REPLACE FUNCTION public.create_team(
-        captain INTEGER,
-        team_name TEXT,
-        team_description TEXT,
-        position_title TEXT,
-        position_category INTEGER,
-        skill_ids INTEGER []
-    ) RETURNS INTEGER LANGUAGE sql AS $$
-SELECT public.create_team(
-        captain,
-        team_name,
-        team_description,
-        jsonb_build_array(
-            jsonb_build_object(
-                'title',
-                position_title,
-                'categoryId',
-                position_category,
-                'count',
-                1,
-                'includeCaptain',
-                false,
-                'skills',
-                (
-                    SELECT jsonb_agg(
-                            jsonb_build_object(
-                                'skillId',
-                                skill_id,
-                                'requiredLevel',
-                                1,
-                                'importance',
-                                2
-                            )
-                        )
-                    FROM unnest(skill_ids) AS selected(skill_id)
-                )
-            )
-        )
-    );
 $$;
