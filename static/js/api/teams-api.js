@@ -1,26 +1,27 @@
 import { ROUTES } from "@shared/constants/routes.js";
 import { api } from "./client.js";
 
-export async function getTeamCatalog() {
-    const { data } = await api.get(ROUTES.api.teamCatalog);
+export async function getTeamCatalog(options) {
+    const { data } = await api.get(ROUTES.api.teamCatalog, options);
     return data;
 }
 
-export async function getMyProjects() {
-    const { data } = await api.get(ROUTES.api.myProjects);
+export async function getMyProjects(options) {
+    const { data } = await api.get(ROUTES.api.myProjects, options);
     return data;
 }
 
-export async function getProject(teamId) {
-    const { data } = await api.get(ROUTES.api.project(teamId));
+export async function getProject(teamId, options) {
+    const { data } = await api.get(ROUTES.api.project(teamId), options);
     return data;
 }
 
-export async function searchProjects(skillIds, before) {
-    const { data } = await api.post(ROUTES.api.searchProjects, {
-        skillIds,
-        before,
-    });
+export async function searchProjects(skillIds, before, options) {
+    const { data } = await api.post(
+        ROUTES.api.searchProjects,
+        { skillIds, before },
+        options,
+    );
     return data;
 }
 
@@ -34,8 +35,8 @@ export async function suggestTeam(project) {
     return data;
 }
 
-export async function getProjectRecommendations() {
-    const { data } = await api.get(ROUTES.api.projectRecommendations);
+export async function getProjectRecommendations(options) {
+    const { data } = await api.get(ROUTES.api.projectRecommendations, options);
     return data;
 }
 

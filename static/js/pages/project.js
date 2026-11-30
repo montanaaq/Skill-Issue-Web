@@ -4,6 +4,7 @@ import { $, createLink, plural, textElement } from "@shared/dom.js";
 import { APPLICATION_STATUSES } from "@shared/constants/applications.js";
 import { isValidSocialLink } from "@shared/social-links.js";
 import { clearError, showError } from "@shared/ui.js";
+import { createQuery } from "@shared/query.js";
 import { formatDate } from "./profile/render.js";
 
 const teamId = window.location.pathname.split("/").filter(Boolean).at(-1);
@@ -291,20 +292,15 @@ function handleError(cause) {
     retry.hidden = false;
 }
 
-async function loadProject() {
-    clearError(error);
-    retry.hidden = true;
-    loading.hidden = false;
-    try {
-        renderProject(await getProject(teamId));
-    } catch (cause) {
+const projectQuery = createQuery((options) => getProject(teamId, options), {
+    elements: { loading, error, retry },
+    onSuccess: renderProject,
+    onError(cause) {
         project.hidden = true;
         currentProject = null;
         handleError(cause);
-    } finally {
-        loading.hidden = true;
-    }
-}
+    },
+});
 
 async function decide(application, decision, trigger) {
     if (deciding) {
@@ -325,10 +321,10 @@ async function decide(application, decision, trigger) {
             decision === "accept"
                 ? "Application accepted."
                 : "Application rejected.";
-        await loadProject();
+        await projectQuery.refetch();
     } catch (cause) {
         if (cause.status === 409 || cause.status === 404) {
-            await loadProject();
+            await projectQuery.refetch();
             showError(error, cause.message);
         } else {
             handleError(cause);
@@ -343,8 +339,6 @@ async function decide(application, decision, trigger) {
     }
 }
 
-retry.addEventListener("click", loadProject);
 applicationFilter.addEventListener("change", renderApplications);
 positionFilter.addEventListener("change", renderApplications);
 window.addEventListener("hashchange", selectSection);
-loadProject();

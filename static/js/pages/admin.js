@@ -1,4 +1,5 @@
 import { getAdminCatalog, setCatalogItemActive } from "../api/admin-api.js";
+import { createQuery } from "@shared/query.js";
 import { $, textElement } from "@shared/dom.js";
 import { clearError, showError } from "@shared/ui.js";
 
@@ -40,13 +41,9 @@ function createRow({ kind, id, name, isActive }) {
     return row;
 }
 
-async function loadCatalog() {
-    loading.hidden = false;
-    retry.hidden = true;
-    clearError(loadError);
-
-    try {
-        const items = await getAdminCatalog();
+createQuery(getAdminCatalog, {
+    elements: { loading, error: loadError, retry },
+    onSuccess(items) {
         for (const kind of ["position-categories", "skills"]) {
             const rows = items
                 .filter((item) => item.kind === kind)
@@ -57,13 +54,5 @@ async function loadCatalog() {
         }
 
         catalog.hidden = false;
-    } catch (cause) {
-        showError(loadError, cause.message);
-        retry.hidden = false;
-    } finally {
-        loading.hidden = true;
-    }
-}
-
-retry.addEventListener("click", loadCatalog);
-loadCatalog();
+    },
+});

@@ -14,16 +14,21 @@ export class HttpClient {
         this.baseURL = baseURL;
     }
 
-    get(path) {
-        return this.request({ method: "GET", url: path });
+    get(path, { signal } = {}) {
+        return this.request({ method: "GET", url: path, signal });
     }
 
-    post(path, data) {
-        return this.request({ method: "POST", url: path, data });
+    post(path, data, { signal } = {}) {
+        return this.request({ method: "POST", url: path, data, signal });
     }
 
-    async request({ method, url, data }) {
-        const options = { method, credentials: "same-origin", cache: "no-store" };
+    async request({ method, url, data, signal }) {
+        const options = {
+            method,
+            credentials: "same-origin",
+            cache: "no-store",
+            signal,
+        };
 
         if (data !== undefined) {
             options.headers = { "Content-Type": "application/json" };
@@ -34,6 +39,9 @@ export class HttpClient {
         try {
             response = await fetch(`${this.baseURL}${url}`, options);
         } catch (cause) {
+            if (signal?.aborted) {
+                throw cause;
+            }
             throw new Error(errorMessages.connectionFailed, { cause });
         }
 
@@ -42,6 +50,9 @@ export class HttpClient {
             try {
                 responseBody = await response.json();
             } catch (cause) {
+                if (signal?.aborted) {
+                    throw cause;
+                }
                 throw new Error(errorMessages.requestFailed, { cause });
             }
         }

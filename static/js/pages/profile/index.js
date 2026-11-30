@@ -8,6 +8,7 @@ import {
 import { getTeamCatalog } from "../../api/teams-api.js";
 import { errorMessages } from "@shared/constants/error-messages.js";
 import { clearError, showError } from "@shared/ui.js";
+import { createQuery } from "@shared/query.js";
 import { initAccent } from "./accent.js";
 import { $ } from "@shared/dom.js";
 import { createSkillPicker } from "@shared/skill-picker.js";
@@ -121,12 +122,12 @@ function renderProfile(user, profile, catalog) {
     $("profile").hidden = false;
 }
 
-async function loadProfile() {
-    retry.hidden = true;
-    loading.hidden = false;
-    clearError(errorSummary);
-    try {
-        const user = await getCurrentUser();
+createQuery(
+    async (options) => {
+        const user = await getCurrentUser(options);
+        if (options.signal.aborted) {
+            return;
+        }
         if (user === null) {
             window.location.replace(ROUTES.pages.signIn);
             return;
@@ -134,17 +135,20 @@ async function loadProfile() {
         logout.disabled = false;
         $("profile-role").textContent = user.role;
         const [profile, catalog] = await Promise.all([
-            getProfile(),
-            getTeamCatalog(),
+            getProfile(options),
+            getTeamCatalog(options),
         ]);
-        renderProfile(user, profile, catalog);
-    } catch {
-        showError(errorSummary, errorMessages.requestFailed);
-        retry.hidden = false;
-    } finally {
-        loading.hidden = true;
-    }
-}
+        return { user, profile, catalog };
+    },
+    {
+        elements: { loading, error: errorSummary, retry },
+        onSuccess(data) {
+            if (data) {
+                renderProfile(data.user, data.profile, data.catalog);
+            }
+        },
+    },
+);
 
 async function handleLogout() {
     logout.disabled = true;
@@ -159,10 +163,8 @@ async function handleLogout() {
 }
 
 logout.addEventListener("click", handleLogout);
-retry.addEventListener("click", loadProfile);
 window.addEventListener("hashchange", selectSection);
 
 initSocialLinks();
 initAccent();
 selectSection();
-loadProfile();

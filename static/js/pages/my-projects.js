@@ -1,7 +1,7 @@
 import { ROUTES } from "@shared/constants/routes.js";
 import { getMyProjects } from "../api/teams-api.js";
 import { $, createLink, plural, textElement } from "@shared/dom.js";
-import { clearError, showError } from "@shared/ui.js";
+import { createQuery } from "@shared/query.js";
 
 const projects = $("profile-teams");
 const loading = $("loading");
@@ -67,26 +67,16 @@ function projectCard(team) {
     return item;
 }
 
-async function loadProjects() {
-    clearError(error);
-    retry.hidden = true;
-    loading.hidden = false;
-    try {
-        const teams = await getMyProjects();
+createQuery(getMyProjects, {
+    elements: { loading, error, retry },
+    onSuccess(teams) {
         projects.replaceChildren(...teams.map(projectCard));
         $("team-count").textContent = teams.length;
         $("empty").hidden = teams.length !== 0;
-    } catch (cause) {
+    },
+    onError(cause) {
         if (cause.status === 401) {
             window.location.replace(ROUTES.pages.signIn);
-            return;
         }
-        showError(error, cause.message);
-        retry.hidden = false;
-    } finally {
-        loading.hidden = true;
-    }
-}
-
-retry.addEventListener("click", loadProjects);
-loadProjects();
+    },
+});

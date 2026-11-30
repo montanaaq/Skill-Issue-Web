@@ -12,7 +12,8 @@ import {
     loadProjectSkillFilters,
     saveProjectSkillFilters,
 } from "@shared/project-skill-filters.js";
-import { clearError, showError } from "@shared/ui.js";
+import { showError } from "@shared/ui.js";
+import { createQuery } from "@shared/query.js";
 import { openApplicationDialog } from "./home/components/application-dialog.js";
 import { initCreateProject } from "./home/components/create-project/create-project-dialog.js";
 import { createSkillPicker } from "@shared/skill-picker.js";
@@ -33,7 +34,6 @@ const matchTemplate = document.getElementById("project-match-template");
 let appliedSkills = [];
 let currentBefore = null;
 let nextBefore = null;
-let requestVersion = 0;
 let showingMatches = false;
 let picker;
 let catalogRequest;
@@ -46,12 +46,30 @@ function ensureCatalog() {
     return catalogRequest;
 }
 
-async function loadProjects(skillIds, before = null, focusHeading = false) {
+const projectsQuery = createQuery(
+    (options, skillIds, before) =>
+        skillIds === null
+            ? getProjectRecommendations(options)
+            : searchProjects(skillIds, before, options),
+    {
+        enabled: false,
+        elements: { error },
+        onSuccess: renderProjects,
+        onError() {
+            status.textContent = "";
+        },
+        onChange({ isFetching }) {
+            firstPage.disabled = isFetching;
+            nextPage.disabled = isFetching;
+            if (!isFetching) {
+                findMatches?.removeAttribute("aria-disabled");
+            }
+        },
+    },
+);
+
+function loadProjects(skillIds, before = null, focusHeading = false) {
     const loadMatches = skillIds === null;
-    const version = ++requestVersion;
-    clearError(error);
-    firstPage.disabled = true;
-    nextPage.disabled = true;
     if (loadMatches) {
         findMatches.setAttribute("aria-disabled", "true");
     } else {
@@ -61,77 +79,61 @@ async function loadProjects(skillIds, before = null, focusHeading = false) {
     status.textContent = loadMatches
         ? "Finding team matches…"
         : "Loading projects…";
+    return projectsQuery.refetch(skillIds, before, focusHeading);
+}
 
-    try {
-        const data = await (loadMatches
-            ? getProjectRecommendations()
-            : searchProjects(skillIds, before));
-        if (version !== requestVersion) {
-            return;
+function renderProjects(data, skillIds, before, focusHeading) {
+    const loadMatches = skillIds === null;
+    showingMatches = loadMatches;
+    heading.textContent = loadMatches
+        ? "Top teams for you"
+        : "Projects looking for people";
+    if (findMatches) {
+        findMatches.hidden = loadMatches;
+        backToSearch.hidden = !loadMatches;
+    }
+
+    if (loadMatches) {
+        results.replaceChildren(...data.projects.map(renderMatch));
+        if (!data.hasSkills) {
+            results.append(
+                createLink("Edit profile", ROUTES.pages.profile),
+            );
         }
-
-        showingMatches = loadMatches;
-        heading.textContent = loadMatches
-            ? "Top teams for you"
-            : "Projects looking for people";
-        if (findMatches) {
-            findMatches.hidden = loadMatches;
-            backToSearch.hidden = !loadMatches;
+        pages.hidden = true;
+    } else {
+        results.innerHTML = data.html;
+        for (const button of results.querySelectorAll(
+            "[data-apply-team]",
+        )) {
+            button.hidden = false;
         }
+        appliedSkills = skillIds;
+        currentBefore = before;
+        nextBefore = data.nextBefore;
+        firstPage.hidden = before === null;
+        nextPage.hidden = nextBefore === null;
+        pages.hidden = firstPage.hidden && nextPage.hidden;
+    }
 
-        if (loadMatches) {
-            results.replaceChildren(...data.projects.map(renderMatch));
-            if (!data.hasSkills) {
-                results.append(
-                    createLink("Edit profile", ROUTES.pages.profile),
-                );
-            }
-            pages.hidden = true;
-        } else {
-            results.innerHTML = data.html;
-            for (const button of results.querySelectorAll(
-                "[data-apply-team]",
-            )) {
-                button.hidden = false;
-            }
-            appliedSkills = skillIds;
-            currentBefore = before;
-            nextBefore = data.nextBefore;
-            firstPage.hidden = before === null;
-            nextPage.hidden = nextBefore === null;
-            pages.hidden = firstPage.hidden && nextPage.hidden;
-        }
-
-        const count = results.querySelectorAll("article").length;
-        status.classList.toggle("visually-hidden", !loadMatches && count === 0);
-        if (loadMatches) {
-            if (!data.hasSkills) {
-                status.textContent =
-                    "Add skills to your profile to find matching teams.";
-            } else {
-                status.textContent = count
-                    ? `Matching projects: ${count}.`
-                    : "No open positions match your skills yet.";
-            }
+    const count = results.querySelectorAll("article").length;
+    status.classList.toggle("visually-hidden", !loadMatches && count === 0);
+    if (loadMatches) {
+        if (!data.hasSkills) {
+            status.textContent =
+                "Add skills to your profile to find matching teams.";
         } else {
             status.textContent = count
-                ? `Projects on this page: ${count}.`
-                : "No projects found.";
+                ? `Matching projects: ${count}.`
+                : "No open positions match your skills yet.";
         }
-        if (focusHeading) {
-            heading.focus();
-        }
-    } catch (cause) {
-        if (version === requestVersion) {
-            status.textContent = "";
-            showError(error, cause.message || errorMessages.requestFailed);
-        }
-    } finally {
-        if (version === requestVersion) {
-            firstPage.disabled = false;
-            nextPage.disabled = false;
-            findMatches?.removeAttribute("aria-disabled");
-        }
+    } else {
+        status.textContent = count
+            ? `Projects on this page: ${count}.`
+            : "No projects found.";
+    }
+    if (focusHeading) {
+        heading.focus();
     }
 }
 

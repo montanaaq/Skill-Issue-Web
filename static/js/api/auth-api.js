@@ -15,9 +15,9 @@ export function signOut() {
     return api.post(ROUTES.api.signOut);
 }
 
-export async function getCurrentUser() {
+export async function getCurrentUser(options) {
     try {
-        const { data: user } = await api.get(ROUTES.api.currentUser);
+        const { data: user } = await api.get(ROUTES.api.currentUser, options);
         if (typeof user?.fullName !== "string") {
             throw new Error(errorMessages.requestFailed);
         }
@@ -30,8 +30,8 @@ export async function getCurrentUser() {
     }
 }
 
-export async function getProfile() {
-    const { data } = await api.get(ROUTES.api.profile);
+export async function getProfile(options) {
+    const { data } = await api.get(ROUTES.api.profile, options);
     return data;
 }
 
