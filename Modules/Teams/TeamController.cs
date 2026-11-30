@@ -5,7 +5,7 @@ using SkillIssue.Http;
 using SkillIssue.Http.Errors;
 using SkillIssue.Modules.Teams.Models;
 using SkillIssue.Modules.Teams.Repositories;
-using SkillIssue.Modules.Teams.Services;
+using SkillIssue.Modules.Teams.Services.Ai;
 using SkillIssue.Modules.Teams.Validators;
 using SkillIssue.Modules.Users.Repositories;
 using SkillIssue.Templates;
@@ -15,7 +15,9 @@ namespace SkillIssue.Modules.Teams;
 public sealed class TeamController(
     ITeamRepository repository,
     IUserRepository userRepository,
-    TeamAiService aiService
+    PositionSuggestionService positionSuggestions,
+    CandidateSuggestionService candidateSuggestions,
+    MatchExplanationService matchExplanations
 )
 {
     private const int PageSize = 12;
@@ -122,6 +124,101 @@ public sealed class TeamController(
         );
     }
 
+    public async Task SuggestCandidateAsync(RequestContext context)
+    {
+        var user = context.AuthenticatedUser;
+        if (
+            !int.TryParse(context.RouteValues["teamId"], out int teamId)
+            || teamId <= 0
+            || !int.TryParse(context.RouteValues["positionId"], out int positionId)
+            || positionId <= 0
+        )
+        {
+            throw new HttpException(ApiError.BadRequest);
+        }
+
+        var project =
+            await repository.GetProjectAsync(teamId, user.Id, context.CancellationToken)
+            ?? throw new HttpException(ApiError.NotFound);
+        var incoming = project.IncomingApplications ?? throw new HttpException(ApiError.Forbidden);
+        var position =
+            project.Positions.FirstOrDefault(position => position.Id == positionId)
+            ?? throw new HttpException(ApiError.NotFound);
+        var applications = incoming
+            .Where(application =>
+                application.PositionId == positionId
+                && application.Status == "pending"
+                && application.CanAccept
+            )
+            .ToArray();
+        if (position.Status != "Open" || applications.Length == 0)
+        {
+            throw new HttpException(
+                ApiError.Conflict,
+                TeamErrorMessages.CandidateComparisonUnavailable
+            );
+        }
+
+        var suggestion = await candidateSuggestions.SuggestAsync(
+            project,
+            position,
+            applications,
+            context.CancellationToken
+        );
+
+        await userRepository.IncrementLlmRequestsUsedAsync(user.Id, context.CancellationToken);
+        var latest =
+            await repository.GetProjectAsync(teamId, user.Id, context.CancellationToken)
+            ?? throw new HttpException(ApiError.NotFound);
+        var latestIncoming =
+            latest.IncomingApplications ?? throw new HttpException(ApiError.Forbidden);
+        if (
+            latest.Positions.FirstOrDefault(position => position.Id == positionId)?.Status != "Open"
+            || !applications
+                .Select(application => application.Id)
+                .ToHashSet()
+                .SetEquals(
+                    latestIncoming
+                        .Where(application =>
+                            application.PositionId == positionId
+                            && application.Status == "pending"
+                            && application.CanAccept
+                        )
+                        .Select(application => application.Id)
+                )
+        )
+        {
+            throw new HttpException(
+                ApiError.Conflict,
+                TeamErrorMessages.CandidateComparisonChanged
+            );
+        }
+
+        await context.WriteJsonAsync(
+            new
+            {
+                recommendedApplicationId = suggestion.RecommendedApplicationId,
+                reason = suggestion.Reason,
+                candidates = suggestion.Candidates!.Select(comparison =>
+                {
+                    var application = applications.First(application =>
+                        application.Id == comparison.ApplicationId
+                    );
+                    return new
+                    {
+                        applicationId = comparison.ApplicationId,
+                        applicantName = application.ApplicantName,
+                        explanation = comparison.Explanation,
+                        match = JsonSerializer.SerializeToElement(
+                            application.Match,
+                            JsonSerializerOptions.Web
+                        ),
+                    };
+                }),
+            }
+        );
+    }
+
     public async Task CatalogAsync(RequestContext context)
     {
         var catalog = await repository.GetCatalogAsync(context.CancellationToken);
@@ -205,7 +302,7 @@ public sealed class TeamController(
         }
 
         var catalog = await repository.GetCatalogAsync(context.CancellationToken);
-        var suggestion = await aiService.SuggestAsync(
+        var suggestion = await positionSuggestions.SuggestAsync(
             request.Name!,
             request.Description!,
             catalog,
@@ -220,7 +317,7 @@ public sealed class TeamController(
             )
         )
         {
-            Console.Error.WriteLine(ErrorMessages.LlmResponseInvalid);
+            Console.Error.WriteLine(TeamErrorMessages.LlmResponseInvalid);
             throw new HttpException(ApiError.ProjectAiUnavailable);
         }
 
@@ -284,7 +381,10 @@ public sealed class TeamController(
             context.CancellationToken
         );
         var project = projects.FirstOrDefault() ?? throw new HttpException(ApiError.NotFound);
-        string explanation = await aiService.ExplainAsync(project, context.CancellationToken);
+        string explanation = await matchExplanations.ExplainAsync(
+            project,
+            context.CancellationToken
+        );
         await userRepository.IncrementLlmRequestsUsedAsync(user.Id, context.CancellationToken);
         await context.WriteJsonAsync(new { explanation });
     }
@@ -305,7 +405,8 @@ public sealed class TeamController(
                 user.Id,
                 request.CoverLetter?.Trim(),
                 context.CancellationToken
-            ) ?? throw new HttpException(ApiError.Conflict, ErrorMessages.ApplicationUnavailable);
+            )
+            ?? throw new HttpException(ApiError.Conflict, TeamErrorMessages.ApplicationUnavailable);
 
         await context.WriteJsonAsync(new { applicationId }, HttpStatusCode.Created);
     }
@@ -340,7 +441,10 @@ public sealed class TeamController(
             ) ?? throw new HttpException(ApiError.NotFound);
         if (!resolved)
         {
-            throw new HttpException(ApiError.Conflict, ErrorMessages.ApplicationAlreadyResolved);
+            throw new HttpException(
+                ApiError.Conflict,
+                TeamErrorMessages.ApplicationAlreadyResolved
+            );
         }
 
         await context.WriteJsonAsync(new { applicationId });

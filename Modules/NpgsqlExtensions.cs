@@ -1,11 +1,12 @@
 using System.Text.Json;
 using Npgsql;
-using SkillIssue.Http.Errors;
 
 namespace SkillIssue.Modules;
 
 internal static class NpgsqlExtensions
 {
+    private const string MissingDatabaseJson = "The database query did not return a JSON value.";
+
     public static async Task<T> ExecuteJsonAsync<T>(
         this NpgsqlCommand command,
         CancellationToken cancellationToken
@@ -17,7 +18,7 @@ internal static class NpgsqlExtensions
             || JsonSerializer.Deserialize<T>(json, JsonSerializerOptions.Web) is not T value
         )
         {
-            throw new InvalidOperationException(ErrorMessages.MissingDatabaseJson);
+            throw new InvalidOperationException(MissingDatabaseJson);
         }
 
         return value;

@@ -46,7 +46,7 @@ public sealed class UserController(IAuthService authService, IUserRepository rep
             || !await repository.SaveSkillsAsync(user.Id, skills, context.CancellationToken)
         )
         {
-            throw new HttpException(ApiError.BadRequest, ErrorMessages.InvalidSkills);
+            throw new HttpException(ApiError.BadRequest, UserErrorMessages.InvalidSkills);
         }
 
         context.Response.StatusCode = (int)HttpStatusCode.NoContent;
@@ -64,7 +64,7 @@ public sealed class UserController(IAuthService authService, IUserRepository rep
                 request.Password!,
                 request.FullName!,
                 context.CancellationToken
-            ) ?? throw new HttpException(ApiError.Conflict, ErrorMessages.EmailAlreadyExists);
+            ) ?? throw new HttpException(ApiError.Conflict, UserErrorMessages.EmailAlreadyExists);
 
         await context.WriteJsonAsync(new { userId }, HttpStatusCode.Created);
     }
@@ -80,7 +80,8 @@ public sealed class UserController(IAuthService authService, IUserRepository rep
                 request.Email!,
                 request.Password!,
                 context.CancellationToken
-            ) ?? throw new HttpException(ApiError.Unauthorized, ErrorMessages.InvalidCredentials);
+            )
+            ?? throw new HttpException(ApiError.Unauthorized, UserErrorMessages.InvalidCredentials);
 
         SessionCookie.Set(context, result.Token, result.ExpiresAt);
         context.Response.StatusCode = (int)HttpStatusCode.NoContent;

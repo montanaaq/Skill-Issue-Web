@@ -19,7 +19,8 @@ export function hasDraftPositions(draft) {
         return draft.positions.length > 1;
     }
 
-    const { title, categoryId, count, includeCaptain, skills } = draft.positions[0];
+    const { title, categoryId, count, includeCaptain, skills } =
+        draft.positions[0];
     const hasRole = Boolean(title || categoryId);
     const hasStaffingEdits = count !== 1 || includeCaptain;
     return hasRole || hasStaffingEdits || skills.length > 0;

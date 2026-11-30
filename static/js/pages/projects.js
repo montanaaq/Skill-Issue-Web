@@ -96,16 +96,12 @@ function renderProjects(data, skillIds, before, focusHeading) {
     if (loadMatches) {
         results.replaceChildren(...data.projects.map(renderMatch));
         if (!data.hasSkills) {
-            results.append(
-                createLink("Edit profile", ROUTES.pages.profile),
-            );
+            results.append(createLink("Edit profile", ROUTES.pages.profile));
         }
         pages.hidden = true;
     } else {
         results.innerHTML = data.html;
-        for (const button of results.querySelectorAll(
-            "[data-apply-team]",
-        )) {
+        for (const button of results.querySelectorAll("[data-apply-team]")) {
             button.hidden = false;
         }
         appliedSkills = skillIds;

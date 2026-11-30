@@ -2,7 +2,7 @@ using SkillIssue.Modules.Admin;
 using SkillIssue.Modules.Admin.Repositories;
 using SkillIssue.Modules.Teams;
 using SkillIssue.Modules.Teams.Repositories;
-using SkillIssue.Modules.Teams.Services;
+using SkillIssue.Modules.Teams.Services.Ai;
 using SkillIssue.Modules.Users;
 using SkillIssue.Modules.Users.Models;
 using SkillIssue.Modules.Users.Repositories;
@@ -72,14 +72,27 @@ internal static class RouteMappings
         this Router router,
         ITeamRepository repository,
         IUserRepository userRepository,
-        TeamAiService aiService
+        PositionSuggestionService positionSuggestions,
+        CandidateSuggestionService candidateSuggestions,
+        MatchExplanationService matchExplanations
     )
     {
-        var teams = new TeamController(repository, userRepository, aiService);
+        var teams = new TeamController(
+            repository,
+            userRepository,
+            positionSuggestions,
+            candidateSuggestions,
+            matchExplanations
+        );
 
         router.Map("GET", "/api/teams/catalog", teams.CatalogAsync, _publicRoles);
         router.Map("GET", "/api/teams/mine", teams.MyProjectsAsync);
         router.Map("GET", "/api/teams/{teamId}", teams.ProjectAsync);
+        router.Map(
+            "POST",
+            "/api/teams/{teamId}/positions/{positionId}/candidate-suggestion",
+            teams.SuggestCandidateAsync
+        );
         router.Map("POST", "/api/teams/search", teams.SearchProjectsAsync, _publicRoles);
         router.Map("POST", "/api/teams/suggest", teams.SuggestAsync);
         router.Map("GET", "/api/teams/recommendations", teams.RecommendationsAsync);

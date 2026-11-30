@@ -14,6 +14,7 @@ public sealed record MyProject(
 
 public sealed record IncomingApplication(
     int Id,
+    int PositionId,
     string ApplicantName,
     string ApplicantEmail,
     ProjectContact[] Contacts,
@@ -26,7 +27,10 @@ public sealed record IncomingApplication(
     PositionMatch Match
 );
 
-public sealed record PositionMatch(IReadOnlyList<PositionSkillMatch> Skills, decimal? Percent = null);
+public sealed record PositionMatch(
+    IReadOnlyList<PositionSkillMatch> Skills,
+    decimal? Percent = null
+);
 
 public sealed record PositionSkillMatch(
     string Name,

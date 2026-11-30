@@ -49,6 +49,6 @@ public sealed record ApiError(HttpStatusCode StatusCode, string Code, string Mes
     public static readonly ApiError ProjectAiUnavailable = new(
         HttpStatusCode.ServiceUnavailable,
         "project_ai_unavailable",
-        ErrorMessages.ProjectAiUnavailable
+        "AI assistance is unavailable. Try again later."
     );
 }

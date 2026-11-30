@@ -178,6 +178,7 @@ WITH project_data AS (
             ), '[]'::JSONB)
             FROM (
                 SELECT a.id,
+                    a.position_id AS "positionId",
                     u.full_name AS "applicantName",
                     u.email AS "applicantEmail",
                     (

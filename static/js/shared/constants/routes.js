@@ -20,17 +20,21 @@ export const ROUTES = {
         socialLinks: "/user/social-links",
         skills: "/user/skills",
         adminCatalog: "/admin/catalog",
-        adminCatalogItem: (kind, id) => `${ROUTES.api.adminCatalog}/${kind}/${id}`,
+        adminCatalogItem: (kind, id) =>
+            `${ROUTES.api.adminCatalog}/${kind}/${id}`,
         teamCatalog: "/teams/catalog",
         myProjects: "/teams/mine",
         project: (teamId) => `/teams/${teamId}`,
+        candidateSuggestion: (teamId, positionId) =>
+            `${ROUTES.api.project(teamId)}/positions/${positionId}/candidate-suggestion`,
         searchProjects: "/teams/search",
         createTeam: "/teams",
         suggestTeam: "/teams/suggest",
         projectRecommendations: "/teams/recommendations",
         explainProjectMatch: (positionId) =>
             `${ROUTES.api.projectRecommendations}/${positionId}/explanation`,
-        teamApplications: (teamId) => `${ROUTES.api.project(teamId)}/applications`,
+        teamApplications: (teamId) =>
+            `${ROUTES.api.project(teamId)}/applications`,
         teamApplication: (teamId, applicationId) =>
             `${ROUTES.api.teamApplications(teamId)}/${applicationId}`,
     },

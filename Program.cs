@@ -7,7 +7,7 @@ using SkillIssue.Http.Middleware;
 using SkillIssue.Http.Routing;
 using SkillIssue.Modules.Admin.Repositories;
 using SkillIssue.Modules.Teams.Repositories;
-using SkillIssue.Modules.Teams.Services;
+using SkillIssue.Modules.Teams.Services.Ai;
 using SkillIssue.Modules.Users.Repositories;
 using SkillIssue.Modules.Users.Services;
 
@@ -37,7 +37,7 @@ internal static class Program
         var authService = new AuthService(userRepository, sessionRepository);
 
         using var httpClient = new HttpClient { Timeout = TimeSpan.FromSeconds(20) };
-        var aiService = new TeamAiService(
+        var aiClient = new AiClient(
             httpClient,
             settings.LlmApiKey,
             settings.LlmEndpoint,
@@ -48,7 +48,13 @@ internal static class Program
         router.MapPages();
         router.MapAdminApi(new AdminCatalogRepository(dataSource));
         router.MapUserApi(authService, userRepository);
-        router.MapTeamsApi(new TeamRepository(dataSource), userRepository, aiService);
+        router.MapTeamsApi(
+            new TeamRepository(dataSource),
+            userRepository,
+            new PositionSuggestionService(aiClient),
+            new CandidateSuggestionService(aiClient),
+            new MatchExplanationService(aiClient)
+        );
 
         var staticFilesMiddleware = new StaticFilesMiddleware(
             Path.Combine(AppContext.BaseDirectory, "static")

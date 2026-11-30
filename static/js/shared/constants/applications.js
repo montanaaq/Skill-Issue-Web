@@ -5,4 +5,3 @@ export const APPLICATION_STATUSES = {
     withdrawn: "Withdrawn",
     cancelled: "Cancelled",
 };
-

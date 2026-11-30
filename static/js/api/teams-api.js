@@ -16,6 +16,15 @@ export async function getProject(teamId, options) {
     return data;
 }
 
+export async function suggestCandidate(teamId, positionId, options) {
+    const { data } = await api.post(
+        ROUTES.api.candidateSuggestion(teamId, positionId),
+        undefined,
+        options,
+    );
+    return data;
+}
+
 export async function searchProjects(skillIds, before, options) {
     const { data } = await api.post(
         ROUTES.api.searchProjects,

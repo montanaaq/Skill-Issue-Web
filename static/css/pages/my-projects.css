@@ -123,10 +123,6 @@
     border-block-end-color: currentColor;
 }
 
-.project-contacts {
-    margin-block: 1rem;
-}
-
 .project-contacts a,
 .project-card-actions a {
     display: inline-flex;
@@ -136,10 +132,6 @@
 
 .project-contacts p {
     margin: 0;
-}
-
-.project-application-actions {
-    margin-block-start: 1.25rem;
 }
 
 .project-skill-match summary {
@@ -168,6 +160,55 @@
 .project-empty {
     padding-block: 3rem;
     border-block: 1px solid var(--dm-border);
+}
+
+.project-ai-candidates {
+    display: grid;
+    gap: 1rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.project-ai-candidates > li {
+    padding: 1rem;
+    border: 1px solid var(--dm-border);
+}
+
+.project-ai-candidates > .project-ai-recommended {
+    border-color: var(--dm-accent);
+}
+
+.project-ai-candidates h5 {
+    margin: 0;
+    font-size: 1rem;
+}
+
+.project-people > li,
+.project-positions > li,
+.project-applications > li,
+.project-ai-candidates > li,
+.project-ai-result,
+.project-skill-summary {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+:is(.project-people, .project-positions, .project-applications, .project-ai-candidates) > li > *,
+.project-ai-result > *,
+.project-skill-summary > *,
+.project-card-meta > :is(h3, h5) {
+    min-inline-size: 0;
+    margin-block: 0;
+}
+
+:is(.project-people, .project-positions, .project-applications, .project-ai-candidates) > li > :is(.btn, .project-badge) {
+    align-self: flex-start;
+}
+
+.project-ai-result:empty {
+    display: none;
 }
 
 @media (max-width: 40rem) {
