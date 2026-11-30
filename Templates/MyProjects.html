@@ -21,21 +21,26 @@
 <body>
     <a class="skip-link" href="#content">Skip to content</a>
     {{#include components/SiteHeader.html}}
-        <main id="content" class="page-main profile-main" tabindex="-1">
+        <main class="page-main">
             <div class="section-heading">
-                <h1>My projects: <span data-team-count></span></h1>
+                <h1 id="content" tabindex="-1">My projects <span class="project-count" data-team-count></span></h1>
                 <a href="/profile">Back to profile</a>
             </div>
+            <p class="project-muted">Your teams, open positions, and applications in one place.</p>
             <noscript>
                 <p>Enable JavaScript to view your projects.</p>
             </noscript>
             <p data-loading>Loading projects…</p>
-            <p data-project-status role="status"></p>
             <p data-project-error class="alert alert-danger" role="alert" hidden></p>
             <button data-retry class="btn btn-link" type="button" hidden>
                 Try again
             </button>
-            <div data-profile-teams></div>
+            <ul class="my-project-grid" data-profile-teams role="list"></ul>
+            <div class="project-empty" data-empty hidden>
+                <h2>No projects yet</h2>
+                <p>Find a team or create a project to get started.</p>
+                <a class="btn btn-primary" href="/">Find a team</a>
+            </div>
         </main>
 </body>
 

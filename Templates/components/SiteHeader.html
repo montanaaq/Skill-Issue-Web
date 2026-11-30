@@ -1,4 +1,5 @@
 {{#param currentPath string}}
+{{#param projectsLinkCurrent string}}
 {{#param isSignedIn bool}}
 {{#param isAdmin bool}}
 {{#param accountName string}}
@@ -13,7 +14,7 @@
         </a>
         <nav class="site-nav account-nav" aria-label="Main navigation">
             {{#if isSignedIn}}
-                <a class="projects-link" href="/my-projects" aria-current='{{#if currentPath == "/my-projects"}}page{{else}}false{{/if}}'>My projects</a>
+                <a class="projects-link" href="/my-projects" aria-current="{{projectsLinkCurrent}}">My projects</a>
                 {{#if isAdmin}}
                     <a href="/admin" aria-current='{{#if currentPath == "/admin"}}page{{else}}false{{/if}}'>Admin</a>
                 {{/if}}

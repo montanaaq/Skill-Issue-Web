@@ -28,6 +28,7 @@ internal static class RouteMappings
 
         router.Map("GET", "/profile", PagesController.ProfileAsync);
         router.Map("GET", "/my-projects", PagesController.MyProjectsAsync);
+        router.Map("GET", "/my-projects/{teamId}", PagesController.ProjectAsync);
         router.Map("GET", "/admin", PagesController.AdminAsync, UserRole.Admin);
     }
 
@@ -78,6 +79,7 @@ internal static class RouteMappings
 
         router.Map("GET", "/api/teams/catalog", teams.CatalogAsync, _publicRoles);
         router.Map("GET", "/api/teams/mine", teams.MyProjectsAsync);
+        router.Map("GET", "/api/teams/{teamId}", teams.ProjectAsync);
         router.Map("POST", "/api/teams/search", teams.SearchProjectsAsync, _publicRoles);
         router.Map("POST", "/api/teams/suggest", teams.SuggestAsync);
         router.Map("GET", "/api/teams/recommendations", teams.RecommendationsAsync);

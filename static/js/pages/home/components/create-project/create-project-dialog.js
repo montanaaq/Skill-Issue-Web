@@ -1,3 +1,4 @@
+import { ROUTES } from "@shared/constants/routes.js";
 import { getCurrentUser } from "../../../../api/auth-api.js";
 import { createTeam, getTeamCatalog } from "../../../../api/teams-api.js";
 import { errorMessages } from "@shared/constants/error-messages.js";
@@ -65,7 +66,7 @@ export function initCreateProject(ensureCatalog = getTeamCatalog) {
         try {
             const user = await getCurrentUser();
             if (user === null) {
-                window.location.assign("/signin");
+                window.location.assign(ROUTES.pages.signIn);
                 return;
             }
 
@@ -154,7 +155,7 @@ export function initCreateProject(ensureCatalog = getTeamCatalog) {
             stepModules.forEach((step) => step.reset());
             steps.reset();
 
-            window.location.assign("/projects");
+            window.location.assign(ROUTES.pages.projects);
         } catch (cause) {
             showError(error, cause.message || errorMessages.requestFailed);
         } finally {

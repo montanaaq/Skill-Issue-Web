@@ -1,3 +1,4 @@
+import { ROUTES } from "@shared/constants/routes.js";
 import {
     getCurrentUser,
     getProfile,
@@ -127,7 +128,7 @@ async function loadProfile() {
     try {
         const user = await getCurrentUser();
         if (user === null) {
-            window.location.replace("/signin");
+            window.location.replace(ROUTES.pages.signIn);
             return;
         }
         logout.disabled = false;
@@ -150,7 +151,7 @@ async function handleLogout() {
     clearError(errorSummary);
     try {
         await signOut();
-        window.location.replace("/");
+        window.location.replace(ROUTES.pages.home);
     } catch {
         showError(errorSummary, errorMessages.requestFailed);
         logout.disabled = false;

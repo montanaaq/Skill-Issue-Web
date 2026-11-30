@@ -3,6 +3,7 @@ import { saveSocialLinks } from "../../api/auth-api.js";
 import { errorMessages } from "@shared/constants/error-messages.js";
 import { clearError, showError } from "@shared/ui.js";
 import { $, createLink } from "@shared/dom.js";
+import { isValidSocialLink } from "@shared/social-links.js";
 
 const form = $("social-form");
 const fields = $("social-fields");
@@ -10,22 +11,6 @@ const rows = $("social-rows");
 const add = $("add-social-link");
 const error = $("links-error");
 const status = $("links-status");
-
-function isValidLink(value) {
-    try {
-        const url = new URL(value);
-        return (
-            value.length <= 500 &&
-            url.protocol === "https:" &&
-            Boolean(url.hostname) &&
-            !url.port &&
-            !url.username &&
-            !url.password
-        );
-    } catch {
-        return false;
-    }
-}
 
 function clearNetworkErrors() {
     for (const input of rows.querySelectorAll('[name="network"]')) {
@@ -55,7 +40,7 @@ export function renderLinks(links) {
     rows.replaceChildren();
     for (const { network, url } of links) {
         addLinkRow(network, url);
-        if (isValidLink(url)) {
+        if (isValidSocialLink(url)) {
             const anchor = createLink(network, url);
             anchor.target = "_blank";
             anchor.rel = "noopener noreferrer";
@@ -84,7 +69,7 @@ function validate(links) {
             network && !networks.has(key) ? "" : errorMessages.invalidField,
         );
         urlInput.setCustomValidity(
-            isValidLink(url) ? "" : errorMessages.invalidField,
+            isValidSocialLink(url) ? "" : errorMessages.invalidField,
         );
         networks.add(key);
     });

@@ -106,6 +106,22 @@ public sealed class TeamController(
         );
     }
 
+    public async Task ProjectAsync(RequestContext context)
+    {
+        var user = context.AuthenticatedUser;
+        if (!int.TryParse(context.RouteValues["teamId"], out int teamId) || teamId <= 0)
+        {
+            throw new HttpException(ApiError.BadRequest);
+        }
+
+        var project =
+            await repository.GetProjectAsync(teamId, user.Id, context.CancellationToken)
+            ?? throw new HttpException(ApiError.NotFound);
+        await context.WriteJsonAsync(
+            JsonSerializer.SerializeToElement(project, JsonSerializerOptions.Web)
+        );
+    }
+
     public async Task CatalogAsync(RequestContext context)
     {
         var catalog = await repository.GetCatalogAsync(context.CancellationToken);

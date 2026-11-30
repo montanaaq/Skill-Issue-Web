@@ -1,3 +1,4 @@
+import { ROUTES } from "@shared/constants/routes.js";
 import { getProfile } from "../api/auth-api.js";
 import {
     explainProjectMatch,
@@ -81,7 +82,9 @@ async function loadProjects(skillIds, before = null, focusHeading = false) {
         if (loadMatches) {
             results.replaceChildren(...data.projects.map(renderMatch));
             if (!data.hasSkills) {
-                results.append(createLink("Edit profile", "/profile"));
+                results.append(
+                    createLink("Edit profile", ROUTES.pages.profile),
+                );
             }
             pages.hidden = true;
         } else {

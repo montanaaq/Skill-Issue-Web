@@ -8,13 +8,15 @@ public sealed record MyProject(
     string Status,
     int MemberCount,
     string[] Positions,
-    List<IncomingApplication>? IncomingApplications
+    int OpenPositionCount,
+    int PendingApplicationCount
 );
 
 public sealed record IncomingApplication(
     int Id,
     string ApplicantName,
     string ApplicantEmail,
+    ProjectContact[] Contacts,
     string Position,
     string? CoverLetter,
     string Status,

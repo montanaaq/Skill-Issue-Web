@@ -21,6 +21,11 @@ public interface ITeamRepository
         CancellationToken cancellationToken
     );
     Task<List<MyProject>> GetMyProjectsAsync(int userId, CancellationToken cancellationToken);
+    Task<Project?> GetProjectAsync(
+        int teamId,
+        int userId,
+        CancellationToken cancellationToken
+    );
     Task<TeamCatalog> GetCatalogAsync(CancellationToken cancellationToken);
     Task<ProjectRecommendation[]> GetRecommendationsAsync(
         int userId,
@@ -111,6 +116,19 @@ public sealed class TeamRepository(NpgsqlDataSource dataSource) : ITeamRepositor
         await using var command = dataSource.CreateCommand("SELECT public.get_my_projects($1)");
         command.Parameters.AddWithValue(userId);
         return await command.ExecuteJsonAsync<List<MyProject>>(cancellationToken);
+    }
+
+    public async Task<Project?> GetProjectAsync(
+        int teamId,
+        int userId,
+        CancellationToken cancellationToken
+    )
+    {
+        await using var command = dataSource.CreateCommand("SELECT public.get_project($1, $2)");
+        command.Parameters.AddWithValue(teamId);
+        command.Parameters.AddWithValue(userId);
+        var projects = await command.ExecuteJsonAsync<Project[]>(cancellationToken);
+        return projects.SingleOrDefault();
     }
 
     public async Task<TeamCatalog> GetCatalogAsync(CancellationToken cancellationToken)

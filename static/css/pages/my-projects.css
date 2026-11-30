@@ -1,27 +1,180 @@
-.project-incoming {
-    margin-block: 2rem 0.75rem;
-    margin-inline: 0.75rem;
+.project-muted,
+.project-count {
+    color: var(--dm-text-muted);
 }
 
-.applicant-email {
-    overflow-wrap: anywhere;
+.project-count {
+    font-size: 1rem;
+    font-weight: 400;
 }
 
-.project-incoming > ul {
+.my-project-grid,
+.project-people,
+.project-positions,
+.project-applications {
     display: grid;
     gap: 1rem;
+    margin: 1.5rem 0 0;
     padding: 0;
     list-style: none;
 }
 
-.project-incoming > ul > li {
+.my-project-grid,
+.project-people {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 25rem), 1fr));
+}
+
+.my-project-card,
+.project-people > li,
+.project-positions > li,
+.project-applications > li {
+    min-inline-size: 0;
+    padding: 1.5rem;
+    border: 1px solid var(--dm-border);
+    background-color: var(--dm-surface);
+}
+
+.my-project-card {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.my-project-card :is(h2, p) {
+    margin: 0;
+}
+
+.my-project-card h2 {
+    font-size: 1.375rem;
+}
+
+.project-card-description {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    color: var(--dm-text-muted);
+}
+
+.project-card-meta,
+.project-card-actions,
+.project-contacts,
+.project-application-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1.25rem;
+}
+
+.project-card-meta {
+    justify-content: space-between;
+    align-items: baseline;
+}
+
+.project-card-meta h3,
+.project-applications h3 {
+    font-size: 1.125rem;
+}
+
+.project-card-actions {
+    margin-block-start: auto;
     padding-block-start: 1rem;
     border-block-start: 1px solid var(--dm-border);
 }
 
-.project-application-actions {
+.project-badge {
+    display: inline-block;
+    padding: 0.15rem 0.5rem;
+    border: 1px solid var(--dm-border);
+    font-size: 0.8125rem;
+}
+
+.project-back {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 2.75rem;
+    margin-block-end: 1rem;
+}
+
+.project-description {
+    white-space: pre-wrap;
+}
+
+.project-sections {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.75rem;
-    margin-block-start: 1rem;
+    gap: 0.5rem 1.5rem;
+    margin-block: 2rem;
+    border-block-end: 1px solid var(--dm-border);
+}
+
+.project-sections a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-block-size: 2.75rem;
+    padding: 0.5rem 0.25rem;
+    color: var(--dm-text-muted);
+    border-block-end: 2px solid transparent;
+}
+
+.project-sections a[aria-current="location"] {
+    color: var(--dm-accent);
+    border-block-end-color: currentColor;
+}
+
+.project-contacts {
+    margin-block: 1rem;
+}
+
+.project-contacts a,
+.project-card-actions a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 2rem;
+}
+
+.project-contacts p {
+    margin: 0;
+}
+
+.project-application-actions {
+    margin-block-start: 1.25rem;
+}
+
+.project-skill-match summary {
+    padding-block: 0.5rem;
+    color: var(--dm-accent);
+    cursor: pointer;
+}
+
+.project-skill-match summary:focus-visible {
+    outline: 3px solid var(--dm-accent);
+    outline-offset: 3px;
+}
+
+.project-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-block: 1.5rem;
+}
+
+.project-filters > div {
+    flex: 1 1 15rem;
+    min-inline-size: 0;
+}
+
+.project-empty {
+    padding-block: 3rem;
+    border-block: 1px solid var(--dm-border);
+}
+
+@media (max-width: 40rem) {
+    .my-project-card,
+    .project-people > li,
+    .project-positions > li,
+    .project-applications > li {
+        padding: 1rem;
+    }
 }

@@ -1,5 +1,6 @@
+import { ROUTES } from "@shared/constants/routes.js";
 import { APPLICATION_STATUSES } from "@shared/constants/applications.js";
-import { $, createLink, plural, textElement } from "@shared/dom.js";
+import { $, createLink, textElement } from "@shared/dom.js";
 
 function createRow({ name, meta, status, className, body }) {
     const row = document.createElement("details");
@@ -21,36 +22,6 @@ function renderList({ container, counter, items, empty, toRow }) {
     container.replaceChildren(...(items.length ? items.map(toRow) : [empty]));
 }
 
-export function renderProjects(teams, renderIncoming, openProjectIds) {
-    renderList({
-        container: $("profile-teams"),
-        counter: $("team-count"),
-        items: teams,
-        empty: textElement("p", "No projects yet.", "profile-empty"),
-        toRow: (team) => {
-            const body = [textElement("p", team.description, "project-body")];
-            if (team.incomingApplications) {
-                body.push(renderIncoming(team));
-            }
-
-            const row = createRow({
-                name: team.name,
-                meta: [
-                    team.role,
-                    ...team.positions,
-                    plural(team.memberCount, "member", "members"),
-                ].join(" · "),
-                status: team.status,
-                className: "project-row",
-                body,
-            });
-            row.id = `project-${team.id}`;
-            row.open = openProjectIds.has(row.id);
-            return row;
-        },
-    });
-}
-
 export function formatDate(value) {
     return new Date(value).toLocaleDateString("en", {
         day: "numeric",
@@ -61,7 +32,7 @@ export function formatDate(value) {
 
 function createEmptyApplications() {
     const empty = textElement("p", "No applications yet. ", "profile-empty");
-    empty.append(createLink("Find a team", "/"));
+    empty.append(createLink("Find a team", ROUTES.pages.home));
     return empty;
 }
 

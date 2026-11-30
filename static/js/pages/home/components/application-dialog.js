@@ -1,3 +1,4 @@
+import { ROUTES } from "@shared/constants/routes.js";
 import { applyToTeam } from "../../../api/teams-api.js";
 import { createLink, textElement } from "@shared/dom.js";
 import { clearError, showError } from "@shared/ui.js";
@@ -61,7 +62,7 @@ export function openApplicationDialog(team, trigger, refreshTeams) {
     );
     document.getElementById("application-heading").textContent =
         `Apply to join ${team.name}`;
-    form.action = `/api/teams/${team.id}/applications`;
+    form.action = `${ROUTES.api.baseURL}${ROUTES.api.teamApplications(team.id)}`;
     form.hidden = false;
     letter.value = "";
     setSending(false);
@@ -91,14 +92,17 @@ export function openApplicationDialog(team, trigger, refreshTeams) {
                 coverLetter: letter.value,
             });
             form.hidden = true;
-            const profile = createLink("View in profile", "/profile");
+            const profile = createLink("View in profile", ROUTES.pages.profile);
             status.append(`Application sent for ${position.title}. `, profile);
             profile.focus();
 
             dialog.addEventListener(
                 "close",
                 () => {
-                    const link = createLink("Application pending", "/profile");
+                    const link = createLink(
+                        "Application pending",
+                        ROUTES.pages.profile,
+                    );
                     trigger.replaceWith(link);
                     link.focus();
                 },

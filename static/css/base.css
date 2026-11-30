@@ -207,7 +207,8 @@ h1 {
     color: var(--dm-accent);
 }
 
-.site-nav a[aria-current="page"] {
+.site-nav a[aria-current="page"],
+.site-nav a[aria-current="location"] {
     text-decoration: underline;
     text-decoration-thickness: 2px;
 }

@@ -1,3 +1,4 @@
+import { ROUTES } from "@shared/constants/routes.js";
 import { signIn, signUp } from "../../api/auth-api.js";
 import { errorMessages } from "@shared/constants/error-messages.js";
 import { clearError } from "@shared/ui.js";
@@ -60,7 +61,9 @@ form.addEventListener("submit", async (event) => {
     try {
         await submitRequest(Object.fromEntries(new FormData(form)));
         password.value = "";
-        window.location.assign(isSignUp ? "/signin?registered=1" : "/");
+        window.location.assign(
+            isSignUp ? ROUTES.pages.registeredSignIn : ROUTES.pages.home,
+        );
     } catch (error) {
         showFormError(form, errorSummary, error);
     } finally {

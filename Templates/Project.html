@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Project — skill_issue</title>
+    <link rel="icon" type="image/svg+xml" href="/static/favicon.svg" />
+    <link rel="preload" href="/static/fonts/jetbrains-mono/JetBrainsMonoNerdFontMono-Regular-Web.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/static/css/fonts.css" />
+    {{#include components/ImportMap.html}}
+        <script type="module" src="/static/js/shared/accent.js"></script>
+        <link rel="stylesheet" href="/static/css/variables.css" />
+        <link rel="stylesheet" href="/static/css/base.css" />
+        <link rel="stylesheet" href="/static/css/ui.css" />
+        <link rel="stylesheet" href="/static/css/ui/project-cards.css" />
+        <link rel="stylesheet" href="/static/css/pages/my-projects.css" />
+        <script type="module" src="/static/js/pages/project.js"></script>
+</head>
+
+<body>
+    <a class="skip-link" href="#content">Skip to content</a>
+    {{#include components/SiteHeader.html}}
+        <main class="page-main">
+            <a class="project-back" href="/my-projects">← My projects</a>
+            <h1 id="content" data-project-name tabindex="-1">Project</h1>
+            <noscript>
+                <p>Enable JavaScript to view your team.</p>
+            </noscript>
+            <p data-loading>Loading project…</p>
+            <p data-project-status role="status"></p>
+            <p data-project-error class="alert alert-danger" role="alert" hidden></p>
+            <button data-retry class="btn btn-link" type="button" hidden>Try again</button>
+            <div data-project hidden>
+                <p class="project-muted" data-project-meta></p>
+                <p class="project-description" data-project-description></p>
+                <nav class="project-sections" aria-label="Project sections">
+                    <a href="#team">Team <span data-member-count></span></a>
+                    <a href="#positions">Positions <span data-position-count></span></a>
+                    <a href="#applications" hidden>Applications <span data-application-count></span></a>
+                </nav>
+                <section id="team">
+                    <h2>Team</h2>
+                    <p class="project-muted">Contact links are shared with your team. Manage yours in <a href="/profile#settings">profile settings</a>.</p>
+                    <ul class="project-people" data-members role="list"></ul>
+                </section>
+                <section id="positions" hidden>
+                    <h2>Positions</h2>
+                    <p class="project-muted">Team roles and the skills required for each position.</p>
+                    <ul class="project-positions" data-positions role="list"></ul>
+                </section>
+                <section id="applications" hidden>
+                    <h2>Applications</h2>
+                    <p class="project-muted">Review candidates and contact them before making a decision.</p>
+                    <div class="project-filters">
+                        <div>
+                            <label class="form-label" for="application-status">Status</label>
+                            <select class="form-select" id="application-status" data-application-filter>
+                                <option value="pending">Pending</option>
+                                <option value="all">All applications</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="form-label" for="application-position">Position</label>
+                            <select class="form-select" id="application-position" data-position-filter>
+                                <option value="">All positions</option>
+                            </select>
+                        </div>
+                    </div>
+                    <p data-application-summary class="project-muted"></p>
+                    <ul class="project-applications" data-applications role="list"></ul>
+                </section>
+            </div>
+        </main>
+</body>
+
+</html>

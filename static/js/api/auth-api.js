@@ -1,22 +1,23 @@
+import { ROUTES } from "@shared/constants/routes.js";
 import { HttpError } from "@shared/http.js";
 import { errorMessages } from "@shared/constants/error-messages.js";
 import { api } from "./client.js";
 
 export function signUp(data) {
-    return api.post("/user/signup", data);
+    return api.post(ROUTES.api.signUp, data);
 }
 
 export function signIn(data) {
-    return api.post("/user/signin", data);
+    return api.post(ROUTES.api.signIn, data);
 }
 
 export function signOut() {
-    return api.post("/user/signout");
+    return api.post(ROUTES.api.signOut);
 }
 
 export async function getCurrentUser() {
     try {
-        const { data: user } = await api.get("/user/me");
+        const { data: user } = await api.get(ROUTES.api.currentUser);
         if (typeof user?.fullName !== "string") {
             throw new Error(errorMessages.requestFailed);
         }
@@ -30,14 +31,14 @@ export async function getCurrentUser() {
 }
 
 export async function getProfile() {
-    const { data } = await api.get("/user/profile");
+    const { data } = await api.get(ROUTES.api.profile);
     return data;
 }
 
 export function saveSocialLinks(links) {
-    return api.post("/user/social-links", links);
+    return api.post(ROUTES.api.socialLinks, links);
 }
 
 export function saveSkills(skills) {
-    return api.post("/user/skills", skills);
+    return api.post(ROUTES.api.skills, skills);
 }

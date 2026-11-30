@@ -36,6 +36,11 @@ public sealed class PagesController
         return WritePageWithHeaderAsync(context, "Admin.html");
     }
 
+    public static Task ProjectAsync(RequestContext context)
+    {
+        return WritePageWithHeaderAsync(context, "Project.html");
+    }
+
     public static Task SignUpAsync(RequestContext context)
     {
         return WritePageWithHeaderAsync(context, "SignUp.html");
@@ -45,8 +50,14 @@ public sealed class PagesController
     {
         var user = context.User;
         string currentPath = "/" + string.Join('/', Router.GetPathSegments(context.Path));
+        string projectsLinkCurrent = currentPath == "/my-projects"
+            ? "page"
+            : currentPath.StartsWith("/my-projects/", StringComparison.Ordinal)
+                ? "location"
+                : "false";
         var headerData = new SiteHeaderData(
             CurrentPath: currentPath,
+            ProjectsLinkCurrent: projectsLinkCurrent,
             IsSignedIn: user is not null,
             IsAdmin: context.Role == UserRole.Admin,
             AccountName: user?.FullName ?? string.Empty

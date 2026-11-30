@@ -1,5 +1,3 @@
-- add requests for llm per day for user model
 - redesign my projects page: edit, delete, kick teammates from team e
-- clean up sql functions and procedures
-- предусматривать soft delete для team member (посмотреть по всем таблицам)
 - сделать audit для изменения позиции и скиллов 
+- Add AI candidate comparison to the captain applications page: compare applicants for the same position, recommend the best fit with reasons and skill gaps, and let the captain make the final decision.
