@@ -1,6 +1,6 @@
 import { ROUTES } from "@shared/constants/routes.js";
 import { HttpError } from "@shared/http.js";
-import { errorMessages } from "@shared/constants/error-messages.js";
+import { ERROR_MESSAGES } from "@shared/constants/error-messages.js";
 import { api } from "./client.js";
 
 export function signUp(data) {
@@ -19,7 +19,7 @@ export async function getCurrentUser(options) {
     try {
         const { data: user } = await api.get(ROUTES.api.currentUser, options);
         if (typeof user?.fullName !== "string") {
-            throw new Error(errorMessages.requestFailed);
+            throw new Error(ERROR_MESSAGES.requestFailed);
         }
         return user;
     } catch (error) {

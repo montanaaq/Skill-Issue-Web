@@ -1,8 +1,8 @@
-import { errorMessages } from "./constants/error-messages.js";
+import { ERROR_MESSAGES } from "./constants/error-messages.js";
 
 export class HttpError extends Error {
     constructor(status, body) {
-        super(typeof body?.message === "string" ? body.message : errorMessages.requestFailed);
+        super(typeof body?.message === "string" ? body.message : ERROR_MESSAGES.requestFailed);
         this.name = "HttpError";
         this.status = status;
         this.body = body;
@@ -42,7 +42,7 @@ export class HttpClient {
             if (signal?.aborted) {
                 throw cause;
             }
-            throw new Error(errorMessages.connectionFailed, { cause });
+            throw new Error(ERROR_MESSAGES.connectionFailed, { cause });
         }
 
         let responseBody = null;
@@ -53,7 +53,7 @@ export class HttpClient {
                 if (signal?.aborted) {
                     throw cause;
                 }
-                throw new Error(errorMessages.requestFailed, { cause });
+                throw new Error(ERROR_MESSAGES.requestFailed, { cause });
             }
         }
 

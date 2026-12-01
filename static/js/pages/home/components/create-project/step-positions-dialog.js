@@ -1,5 +1,5 @@
 import { suggestTeam } from "../../../../api/teams-api.js";
-import { errorMessages } from "@shared/constants/error-messages.js";
+import { ERROR_MESSAGES } from "@shared/constants/error-messages.js";
 import { MAX_PEOPLE } from "@shared/constants/limits.js";
 import { clearError, showError } from "@shared/ui.js";
 import {
@@ -96,7 +96,7 @@ export function createPositionsStep(section, draft, catalog, editDescription) {
             ) {
                 showError(
                     suggestionError,
-                    cause.message || errorMessages.requestFailed,
+                    cause.message || ERROR_MESSAGES.requestFailed,
                 );
             }
         } finally {

@@ -1,5 +1,5 @@
 import { HttpError } from "@shared/http.js";
-import { errorMessages } from "@shared/constants/error-messages.js";
+import { ERROR_MESSAGES } from "@shared/constants/error-messages.js";
 import { clearError, showError } from "@shared/ui.js";
 
 export function clearFieldError(input) {
@@ -43,7 +43,7 @@ export function showFormError(form, summary, error) {
 
     showError(
         summary,
-        error instanceof Error ? error.message : errorMessages.requestFailed,
+        error instanceof Error ? error.message : ERROR_MESSAGES.requestFailed,
     );
 }
 

@@ -1,4 +1,4 @@
-import { errorMessages } from "./constants/error-messages.js";
+import { ERROR_MESSAGES } from "./constants/error-messages.js";
 import { clearError, showError } from "./ui.js";
 
 export function createQuery(callback, options = {}) {
@@ -70,7 +70,7 @@ export function createQuery(callback, options = {}) {
             if (query.isError) {
                 showError(
                     error,
-                    query.error?.message || errorMessages.requestFailed,
+                    query.error?.message || ERROR_MESSAGES.requestFailed,
                 );
             } else {
                 clearError(error);

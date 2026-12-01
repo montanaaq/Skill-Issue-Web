@@ -1,6 +1,6 @@
 import { MAX_SOCIAL_LINKS } from "@shared/constants/limits.js";
 import { saveSocialLinks } from "../../api/auth-api.js";
-import { errorMessages } from "@shared/constants/error-messages.js";
+import { ERROR_MESSAGES } from "@shared/constants/error-messages.js";
 import { clearError, showError } from "@shared/ui.js";
 import { $, createLink } from "@shared/dom.js";
 import { isValidSocialLink } from "@shared/social-links.js";
@@ -66,10 +66,10 @@ function validate(links) {
         const urlInput = row.querySelector('[name="url"]');
         const key = network.toLowerCase();
         nameInput.setCustomValidity(
-            network && !networks.has(key) ? "" : errorMessages.invalidField,
+            network && !networks.has(key) ? "" : ERROR_MESSAGES.invalidField,
         );
         urlInput.setCustomValidity(
-            isValidSocialLink(url) ? "" : errorMessages.invalidField,
+            isValidSocialLink(url) ? "" : ERROR_MESSAGES.invalidField,
         );
         networks.add(key);
     });
@@ -98,7 +98,7 @@ export function initSocialLinks() {
             renderLinks(links);
             status.textContent = "Links saved.";
         } catch {
-            showError(error, errorMessages.requestFailed);
+            showError(error, ERROR_MESSAGES.requestFailed);
         } finally {
             fields.disabled = false;
         }

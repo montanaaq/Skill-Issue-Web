@@ -6,7 +6,7 @@ import {
     signOut,
 } from "../../api/auth-api.js";
 import { getTeamCatalog } from "../../api/teams-api.js";
-import { errorMessages } from "@shared/constants/error-messages.js";
+import { ERROR_MESSAGES } from "@shared/constants/error-messages.js";
 import { clearError, showError } from "@shared/ui.js";
 import { createQuery } from "@shared/query.js";
 import { initAccent } from "./accent.js";
@@ -104,7 +104,7 @@ function initProfileSkills(profile, skills) {
             );
             status.textContent = "Skills saved.";
         } catch (cause) {
-            showError(error, cause.message || errorMessages.requestFailed);
+            showError(error, cause.message || ERROR_MESSAGES.requestFailed);
         } finally {
             fields.disabled = false;
         }
@@ -157,7 +157,7 @@ async function handleLogout() {
         await signOut();
         window.location.replace(ROUTES.pages.home);
     } catch {
-        showError(errorSummary, errorMessages.requestFailed);
+        showError(errorSummary, ERROR_MESSAGES.requestFailed);
         logout.disabled = false;
     }
 }

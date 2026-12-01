@@ -1,4 +1,4 @@
--- Run sql/seed.sql and install the project routines before this seed.
+-- Run sql/seeder/seed-skills.sql and install the project routines before this seed.
 -- Demo accounts use the password CandidateDemo2026! (PBKDF2-SHA256, 600000 iterations).
 -- Captain: captain.candidate-demo@example.com. Existing accounts are not overwritten.
 BEGIN;

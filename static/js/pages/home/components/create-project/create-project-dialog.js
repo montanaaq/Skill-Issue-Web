@@ -1,7 +1,7 @@
 import { ROUTES } from "@shared/constants/routes.js";
 import { getCurrentUser } from "../../../../api/auth-api.js";
 import { createTeam, getTeamCatalog } from "../../../../api/teams-api.js";
-import { errorMessages } from "@shared/constants/error-messages.js";
+import { ERROR_MESSAGES } from "@shared/constants/error-messages.js";
 import { clearError, showError } from "@shared/ui.js";
 import { createStepper } from "../stepper.js";
 import { createDraft } from "./draft.js";
@@ -93,7 +93,7 @@ export function initCreateProject(ensureCatalog = getTeamCatalog) {
         } catch (cause) {
             showError(
                 accountError,
-                cause.message || errorMessages.requestFailed,
+                cause.message || ERROR_MESSAGES.requestFailed,
             );
         }
     }
@@ -157,7 +157,7 @@ export function initCreateProject(ensureCatalog = getTeamCatalog) {
 
             window.location.assign(ROUTES.pages.projects);
         } catch (cause) {
-            showError(error, cause.message || errorMessages.requestFailed);
+            showError(error, cause.message || ERROR_MESSAGES.requestFailed);
         } finally {
             setBusy(false);
         }

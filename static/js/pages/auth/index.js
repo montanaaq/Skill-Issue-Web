@@ -1,6 +1,6 @@
 import { ROUTES } from "@shared/constants/routes.js";
 import { signIn, signUp } from "../../api/auth-api.js";
-import { errorMessages } from "@shared/constants/error-messages.js";
+import { ERROR_MESSAGES } from "@shared/constants/error-messages.js";
 import { clearError } from "@shared/ui.js";
 import {
     clearFieldError,
@@ -40,8 +40,8 @@ form.addEventListener(
         if (event.target instanceof HTMLInputElement) {
             event.target.setCustomValidity(
                 event.target.validity.valueMissing
-                    ? errorMessages.requiredField
-                    : errorMessages.invalidField,
+                    ? ERROR_MESSAGES.requiredField
+                    : ERROR_MESSAGES.invalidField,
             );
         }
     },

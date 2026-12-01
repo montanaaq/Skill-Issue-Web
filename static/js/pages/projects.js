@@ -6,7 +6,7 @@ import {
     getTeamCatalog,
     searchProjects,
 } from "../api/teams-api.js";
-import { errorMessages } from "@shared/constants/error-messages.js";
+import { ERROR_MESSAGES } from "@shared/constants/error-messages.js";
 import { createLink, textElement } from "@shared/dom.js";
 import {
     loadProjectSkillFilters,
@@ -205,7 +205,7 @@ async function explainMatch(button) {
         );
         button.textContent = "Match explained";
     } catch (cause) {
-        explanation.textContent = cause.message || errorMessages.requestFailed;
+        explanation.textContent = cause.message || ERROR_MESSAGES.requestFailed;
         button.textContent = "Explain match (AI)";
         button.removeAttribute("aria-disabled");
     }
@@ -243,7 +243,7 @@ async function initFilters() {
         await loadProjects(picker.ids);
     } catch (cause) {
         status.textContent = "";
-        showError(error, cause.message || errorMessages.requestFailed);
+        showError(error, cause.message || ERROR_MESSAGES.requestFailed);
     }
 }
 

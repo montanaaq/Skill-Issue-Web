@@ -1,5 +1,5 @@
 import { getTeamCatalog } from "../../api/teams-api.js";
-import { errorMessages } from "@shared/constants/error-messages.js";
+import { ERROR_MESSAGES } from "@shared/constants/error-messages.js";
 import { saveProjectSkillFilters } from "@shared/project-skill-filters.js";
 import { initCreateProject } from "./components/create-project/create-project-dialog.js";
 import { createSkillPicker } from "@shared/skill-picker.js";
@@ -45,5 +45,5 @@ searchForm.addEventListener("submit", (event) => {
 
 initCreateProject(ensureCatalog);
 ensureCatalog().catch((cause) => {
-    searchStatus.textContent = cause.message || errorMessages.requestFailed;
+    searchStatus.textContent = cause.message || ERROR_MESSAGES.requestFailed;
 });
