@@ -18,6 +18,9 @@ import { openApplicationDialog } from "./home/components/application-dialog.js";
 import { initCreateProject } from "./home/components/create-project/create-project-dialog.js";
 import { createSkillPicker } from "@shared/skill-picker.js";
 
+const PAGE_SIZE = 12;
+const RECOMMENDATION_LIMIT = 12;
+
 const form = document.getElementById("project-filters");
 const fields = form.querySelector("fieldset");
 const pickerRoot = document.getElementById("project-skill-picker");
@@ -49,8 +52,8 @@ function ensureCatalog() {
 const projectsQuery = createQuery(
     (options, skillIds, before) =>
         skillIds === null
-            ? getProjectRecommendations(options)
-            : searchProjects(skillIds, before, options),
+            ? getProjectRecommendations(RECOMMENDATION_LIMIT, options)
+            : searchProjects(skillIds, before, PAGE_SIZE, options),
     {
         enabled: false,
         elements: { error },

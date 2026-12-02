@@ -20,12 +20,28 @@ public sealed class TeamController(
     MatchExplanationService matchExplanations
 )
 {
-    private const int PageSize = 12;
-    private const int RecommendationLimit = 12;
+    private const int DefaultResultLimit = 12;
+    private const int MaxResultLimit = 50;
     private readonly CreateTeamRequestValidator _validator = new();
     private readonly CreateApplicationRequestValidator _applicationValidator = new();
     private readonly SuggestTeamRequestValidator _suggestRequestValidator = new();
     private readonly TeamSuggestionValidator _suggestionValidator = new();
+
+    private static int ReadResultLimit(RequestContext context, string parameterName)
+    {
+        string? value = context.Request.QueryString[parameterName];
+        if (value is null)
+        {
+            return DefaultResultLimit;
+        }
+
+        if (!int.TryParse(value, out int limit) || limit is < 1 or > MaxResultLimit)
+        {
+            throw new HttpException(ApiError.BadRequest);
+        }
+
+        return limit;
+    }
 
     public async Task DeleteAsync(RequestContext context)
     {
@@ -243,6 +259,7 @@ public sealed class TeamController(
 
     public async Task SearchProjectsAsync(RequestContext context)
     {
+        int pageSize = ReadResultLimit(context, "pageSize");
         var request = await context.ReadJsonAsync<SearchProjectsRequest>();
         if (
             request.SkillIds is not { } skillIds
@@ -257,7 +274,7 @@ public sealed class TeamController(
             skillIds.Distinct().ToArray(),
             request.Before ?? int.MaxValue,
             context.User?.Id,
-            PageSize + 1,
+            pageSize + 1,
             context.CancellationToken,
             matchAnySkill: true
         );
@@ -266,11 +283,11 @@ public sealed class TeamController(
             new ProjectResultsData(
                 IsSignedIn: context.User is not null,
                 HasProjects: teams.Count > 0,
-                Projects: teams.Take(PageSize).ToArray()
+                Projects: teams.Take(pageSize).ToArray()
             ),
             context.CancellationToken
         );
-        int? nextBefore = teams.Count > PageSize ? teams[PageSize - 1].Id : null;
+        int? nextBefore = teams.Count > pageSize ? teams[pageSize - 1].Id : null;
         await context.WriteJsonAsync(new { html, nextBefore });
     }
 
@@ -344,10 +361,11 @@ public sealed class TeamController(
     public async Task RecommendationsAsync(RequestContext context)
     {
         var user = context.AuthenticatedUser;
+        int limit = ReadResultLimit(context, "limit");
         var projects = await repository.GetRecommendationsAsync(
             user.Id,
             null,
-            RecommendationLimit,
+            limit,
             context.CancellationToken
         );
         bool hasSkills = projects.Length > 0;

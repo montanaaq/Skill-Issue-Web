@@ -25,9 +25,9 @@ export async function suggestCandidate(teamId, positionId, options) {
     return data;
 }
 
-export async function searchProjects(skillIds, before, options) {
+export async function searchProjects(skillIds, before, pageSize, options) {
     const { data } = await api.post(
-        ROUTES.api.searchProjects,
+        `${ROUTES.api.searchProjects}?${new URLSearchParams({ pageSize })}`,
         { skillIds, before },
         options,
     );
@@ -44,8 +44,11 @@ export async function suggestTeam(project) {
     return data;
 }
 
-export async function getProjectRecommendations(options) {
-    const { data } = await api.get(ROUTES.api.projectRecommendations, options);
+export async function getProjectRecommendations(limit, options) {
+    const { data } = await api.get(
+        `${ROUTES.api.projectRecommendations}?${new URLSearchParams({ limit })}`,
+        options,
+    );
     return data;
 }
 
