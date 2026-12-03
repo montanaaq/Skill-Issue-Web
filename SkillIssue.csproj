@@ -10,9 +10,14 @@
 
   <ItemGroup>
     <None Update="Templates/**/*.html;static/**/*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
-    <Compile Remove="Templates/Generator/**/*.cs;$(CompilerGeneratedFilesOutputPath)/**/*.cs" />
+    <Compile Remove="Templates/Generator/**/*.cs;$(CompilerGeneratedFilesOutputPath)/**/*.cs;Tests/**/*.cs" />
     <AdditionalFiles Include="Templates/**/*.html" />
     <ProjectReference Include="Templates/Generator/TemplateGenerator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="SkillIssue.UnitTests" />
+    <InternalsVisibleTo Include="SkillIssue.IntegrationTests" />
   </ItemGroup>
 
   <ItemGroup>

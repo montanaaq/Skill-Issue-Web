@@ -1,5 +1,6 @@
 using System.Globalization;
 using FluentValidation;
+using Npgsql;
 using SkillIssue.Configuration;
 using SkillIssue.Http;
 using SkillIssue.Http.Errors;
@@ -32,11 +33,21 @@ internal static class Program
             settings.DatabaseConnectionString
         );
 
+        using var httpClient = new HttpClient { Timeout = TimeSpan.FromSeconds(20) };
+        var server = new HttpServer(settings.Url, CreatePipeline(settings, dataSource, httpClient));
+        await server.RunAsync(cancellation.Token);
+    }
+
+    internal static RequestDelegate CreatePipeline(
+        AppSettings settings,
+        NpgsqlDataSource dataSource,
+        HttpClient httpClient
+    )
+    {
         var userRepository = new UserRepository(dataSource);
         var sessionRepository = new SessionRepository(dataSource);
         var authService = new AuthService(userRepository, sessionRepository);
 
-        using var httpClient = new HttpClient { Timeout = TimeSpan.FromSeconds(20) };
         var aiClient = new AiClient(
             httpClient,
             settings.LlmApiKey,
@@ -63,15 +74,12 @@ internal static class Program
         var authenticationMiddleware = new AuthenticationMiddleware(authService);
         var csrfMiddleware = new CsrfMiddleware(new Uri(settings.Url));
 
-        var pipeline = new MiddlewarePipeline()
+        return new MiddlewarePipeline()
             .Use(ErrorMiddleware.InvokeAsync)
             .Use(staticFilesMiddleware.InvokeAsync)
             .Use(csrfMiddleware.InvokeAsync)
             .Use(authenticationMiddleware.InvokeAsync)
             .Use(routingMiddleware.InvokeAsync)
             .Build(_ => throw new HttpException(ApiError.NotFound));
-
-        var server = new HttpServer(settings.Url, pipeline);
-        await server.RunAsync(cancellation.Token);
     }
 }

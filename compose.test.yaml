@@ -1,0 +1,24 @@
+name: skill_issue_tests
+
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_HOST: /var/run/postgresql
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: skill_issue_tests
+      POSTGRES_USER: skill_issue_tests
+      POSTGRES_PASSWORD: skill_issue_tests
+    ports:
+      - "127.0.0.1:25432:5432"
+    tmpfs:
+      - /var/lib/postgresql/data
+    volumes:
+      - ./sql:/sql:ro
+      - ./Tests/init-db.sh:/docker-entrypoint-initdb.d/00-init.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U skill_issue_tests -d skill_issue_tests"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+      start_period: 5s

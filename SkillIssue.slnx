@@ -1,4 +1,6 @@
 <Solution>
   <Project Path="SkillIssue.csproj" />
   <Project Path="Templates/Generator/TemplateGenerator.csproj" />
+  <Project Path="Tests/SkillIssue.UnitTests/SkillIssue.UnitTests.csproj" />
+  <Project Path="Tests/SkillIssue.IntegrationTests/SkillIssue.IntegrationTests.csproj" />
 </Solution>

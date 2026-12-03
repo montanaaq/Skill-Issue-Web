@@ -5,9 +5,9 @@ set -euo pipefail
 sql_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 env_file="$sql_dir/../.env"
 
-if [[ ! -f "$env_file" ]]; then
-    printf 'Database configuration file not found: %s\n' "$env_file" >&2
-    exit 1
+if [[ -f "$env_file" ]]; then
+    unset POSTGRES_HOST POSTGRES_PORT POSTGRES_DB POSTGRES_USER POSTGRES_PASSWORD
+    source "$env_file"
 fi
 
 if ! command -v psql >/dev/null; then
@@ -15,14 +15,11 @@ if ! command -v psql >/dev/null; then
     exit 1
 fi
 
-unset POSTGRES_HOST POSTGRES_PORT POSTGRES_DB POSTGRES_USER POSTGRES_PASSWORD
-source "$env_file"
-
-: "${POSTGRES_HOST:?Set POSTGRES_HOST in .env}"
-: "${POSTGRES_PORT:?Set POSTGRES_PORT in .env}"
-: "${POSTGRES_DB:?Set POSTGRES_DB in .env}"
-: "${POSTGRES_USER:?Set POSTGRES_USER in .env}"
-: "${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}"
+: "${POSTGRES_HOST:?Set POSTGRES_HOST in .env or the environment}"
+: "${POSTGRES_PORT:?Set POSTGRES_PORT in .env or the environment}"
+: "${POSTGRES_DB:?Set POSTGRES_DB in .env or the environment}"
+: "${POSTGRES_USER:?Set POSTGRES_USER in .env or the environment}"
+: "${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env or the environment}"
 
 export LC_ALL=C
 shopt -s nullglob
