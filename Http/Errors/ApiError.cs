@@ -10,6 +10,18 @@ public sealed record ApiError(HttpStatusCode StatusCode, string Code, string Mes
         "Invalid request."
     );
 
+    public static readonly ApiError RequestTimeout = new(
+        HttpStatusCode.RequestTimeout,
+        "request_timeout",
+        ErrorMessages.RequestTimeout
+    );
+
+    public static readonly ApiError PayloadTooLarge = new(
+        HttpStatusCode.RequestEntityTooLarge,
+        "payload_too_large",
+        ErrorMessages.PayloadTooLarge
+    );
+
     public static readonly ApiError Unauthorized = new(
         HttpStatusCode.Unauthorized,
         "unauthorized",

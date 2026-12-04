@@ -9,6 +9,9 @@ namespace SkillIssue.Http;
 
 public sealed class RequestContext(HttpListenerContext context, CancellationToken cancellationToken)
 {
+    private const int MaxRequestBodySize = 256 * 1024;
+    private static readonly TimeSpan RequestBodyTimeout = TimeSpan.FromSeconds(15);
+
     public HttpListenerRequest Request => context.Request;
     public HttpListenerResponse Response => context.Response;
     public CancellationToken CancellationToken { get; } = cancellationToken;
@@ -28,13 +31,57 @@ public sealed class RequestContext(HttpListenerContext context, CancellationToke
     public async Task<T> ReadJsonAsync<T>()
         where T : class
     {
+        using var bodyCancellation = CancellationTokenSource.CreateLinkedTokenSource(
+            CancellationToken
+        );
+        bodyCancellation.CancelAfter(RequestBodyTimeout);
+
         try
         {
+            if (Request.ContentLength64 > MaxRequestBodySize)
+            {
+                throw new HttpException(ApiError.PayloadTooLarge);
+            }
+
+            using var body = new MemoryStream();
+            byte[] buffer = new byte[8192];
+            while (true)
+            {
+                int bytesRead = await Request
+                    .InputStream.ReadAsync(buffer.AsMemory(), bodyCancellation.Token)
+                    .AsTask()
+                    .WaitAsync(bodyCancellation.Token);
+                if (bytesRead == 0)
+                {
+                    break;
+                }
+
+                if (body.Length + bytesRead > MaxRequestBodySize)
+                {
+                    throw new HttpException(ApiError.PayloadTooLarge);
+                }
+
+                body.Write(buffer, 0, bytesRead);
+            }
+
+            body.Position = 0;
             return await JsonSerializer.DeserializeAsync<T>(
-                    Request.InputStream,
+                    body,
                     JsonSerializerOptions.Web,
                     CancellationToken
                 ) ?? throw new HttpException(ApiError.BadRequest);
+        }
+        catch (OperationCanceledException exception)
+            when (!CancellationToken.IsCancellationRequested
+                && bodyCancellation.IsCancellationRequested)
+        {
+            Response.KeepAlive = false;
+            throw new HttpException(ApiError.RequestTimeout, innerException: exception);
+        }
+        catch (HttpException exception) when (exception.Error == ApiError.PayloadTooLarge)
+        {
+            Response.KeepAlive = false;
+            throw;
         }
         catch (JsonException exception)
         {

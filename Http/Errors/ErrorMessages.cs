@@ -2,6 +2,8 @@ namespace SkillIssue.Http.Errors;
 
 public static class ErrorMessages
 {
+    public const string RequestTimeout = "Request timed out. Try again.";
+    public const string PayloadTooLarge = "Request body is too large.";
     public const string AuthenticatedUserMissing =
         "An authenticated user is required in this request context.";
     public const string ValidationFailed = "Check the highlighted fields.";

@@ -47,7 +47,7 @@ public sealed class AuthService(
         CancellationToken cancellationToken
     )
     {
-        string passwordHash = PasswordHasher.Hash(password);
+        string passwordHash = await Task.Run(() => PasswordHasher.Hash(password), cancellationToken);
 
         return await userRepository.CreateAsync(
             email.Trim(),
@@ -83,7 +83,11 @@ public sealed class AuthService(
             return null;
         }
 
-        if (!PasswordHasher.Verify(password, user.PasswordHash))
+        bool passwordMatches = await Task.Run(
+            () => PasswordHasher.Verify(password, user.PasswordHash),
+            cancellationToken
+        );
+        if (!passwordMatches)
         {
             return null;
         }
