@@ -24,7 +24,7 @@ fi
 export LC_ALL=C
 shopt -s nullglob
 set --
-for sql_file in "$sql_dir"/migrations/*.sql "$sql_dir"/functions/*.sql "$sql_dir"/procedures/*.sql; do
+for sql_file in "$sql_dir"/functions/*.sql "$sql_dir"/procedures/*.sql; do
     set -- "$@" --file "$sql_file"
 done
 
