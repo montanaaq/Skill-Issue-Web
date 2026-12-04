@@ -1,9 +1,8 @@
+-- Demo account password: CandidateDemo2026! (PBKDF2-SHA256, 600000 iterations).
 BEGIN;
-INSERT INTO users (email, full_name, password_hash, show_in_recommendations)
-VALUES ('artyom@example.com', 'Артём', 'art123', TRUE)
-ON CONFLICT (lower(email)) DO UPDATE
-SET show_in_recommendations = EXCLUDED.show_in_recommendations
-WHERE NOT users.show_in_recommendations;
+INSERT INTO users (email, full_name, password_hash)
+VALUES ('captain.candidate-demo@example.com', 'Demo Captain', 'pbkdf2-sha256$600000$ReQyQQFwObxKwBPQomedYA==$s+vpk+vUPQRuywrwRtMcbg+WJcjeuYDUGWUH43szGZU=')
+ON CONFLICT (lower(email)) DO NOTHING;
 DO $$
 DECLARE captain INTEGER;
 demo RECORD;
@@ -13,7 +12,7 @@ team_id INTEGER;
 BEGIN
 SELECT id INTO captain
 FROM users
-WHERE lower(email) = 'artyom@example.com';
+WHERE lower(email) = 'captain.candidate-demo@example.com';
 FOR demo IN
 SELECT *
 FROM (

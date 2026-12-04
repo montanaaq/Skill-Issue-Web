@@ -2,6 +2,7 @@ using System.Text.Json;
 using Npgsql;
 using NpgsqlTypes;
 using SkillIssue.Modules.Teams.Models;
+using SkillIssue.Modules.Teams.Services;
 
 namespace SkillIssue.Modules.Teams.Repositories;
 
@@ -62,7 +63,8 @@ public interface ITeamRepository
     );
 }
 
-public sealed class TeamRepository(NpgsqlDataSource dataSource) : ITeamRepository
+public sealed class TeamRepository(NpgsqlDataSource dataSource, TeamCatalogCache catalogCache)
+    : ITeamRepository
 {
     public async Task<bool> DeleteAsync(
         int teamId,
@@ -131,32 +133,9 @@ public sealed class TeamRepository(NpgsqlDataSource dataSource) : ITeamRepositor
         return projects.SingleOrDefault();
     }
 
-    public async Task<TeamCatalog> GetCatalogAsync(CancellationToken cancellationToken)
+    public Task<TeamCatalog> GetCatalogAsync(CancellationToken cancellationToken)
     {
-        await using var command = dataSource.CreateCommand(
-            "SELECT * FROM public.get_team_catalog()"
-        );
-        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
-        var skills = new List<CatalogSkill>();
-        var categories = new List<CatalogCategory>();
-
-        while (await reader.ReadAsync(cancellationToken))
-        {
-            int id = reader.GetInt32(1);
-            string name = reader.GetString(2);
-            if (reader.GetString(0) == "skill")
-            {
-                skills.Add(
-                    new CatalogSkill(id, name, reader.GetInt32(3), reader.GetFieldValue<int[]>(4))
-                );
-            }
-            else
-            {
-                categories.Add(new CatalogCategory(id, name));
-            }
-        }
-
-        return new TeamCatalog(skills, categories);
+        return catalogCache.GetAsync(cancellationToken);
     }
 
     public async Task<List<TeamSearchResult>> SearchAsync(

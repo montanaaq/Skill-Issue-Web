@@ -8,6 +8,7 @@ using SkillIssue.Http.Middleware;
 using SkillIssue.Http.Routing;
 using SkillIssue.Modules.Admin.Repositories;
 using SkillIssue.Modules.Teams.Repositories;
+using SkillIssue.Modules.Teams.Services;
 using SkillIssue.Modules.Teams.Services.Ai;
 using SkillIssue.Modules.Users.Repositories;
 using SkillIssue.Modules.Users.Services;
@@ -56,11 +57,12 @@ internal static class Program
         );
 
         var router = new Router();
+        var catalogCache = new TeamCatalogCache(dataSource);
         router.MapPages();
-        router.MapAdminApi(new AdminCatalogRepository(dataSource));
+        router.MapAdminApi(new AdminCatalogRepository(dataSource, catalogCache));
         router.MapUserApi(authService, userRepository);
         router.MapTeamsApi(
-            new TeamRepository(dataSource),
+            new TeamRepository(dataSource, catalogCache),
             userRepository,
             new PositionSuggestionService(aiClient),
             new CandidateSuggestionService(aiClient),
