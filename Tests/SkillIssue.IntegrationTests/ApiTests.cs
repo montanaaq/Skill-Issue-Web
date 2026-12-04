@@ -8,7 +8,6 @@ namespace SkillIssue.IntegrationTests;
 public sealed class ApiTests(ApiFixture fixture) : IClassFixture<ApiFixture>
 {
     [Fact]
-    [Trait("Case", "Authentication.Registration.Success")]
     public async Task ShouldRegisterAPersistedUser()
     {
         using var client = fixture.CreateClient();
@@ -47,7 +46,6 @@ public sealed class ApiTests(ApiFixture fixture) : IClassFixture<ApiFixture>
     }
 
     [Fact]
-    [Trait("Case", "Authentication.Registration.DuplicateEmail")]
     public async Task ShouldRejectDuplicateEmailsIgnoringCase()
     {
         using var client = fixture.CreateClient();
@@ -82,7 +80,6 @@ public sealed class ApiTests(ApiFixture fixture) : IClassFixture<ApiFixture>
     }
 
     [Fact]
-    [Trait("Case", "Authentication.SignIn.Success")]
     public async Task ShouldIssueAProtectedSessionCookie()
     {
         using var client = fixture.CreateClient();
@@ -108,7 +105,6 @@ public sealed class ApiTests(ApiFixture fixture) : IClassFixture<ApiFixture>
     }
 
     [Fact]
-    [Trait("Case", "Authentication.SignIn.InvalidPassword")]
     public async Task ShouldRejectIncorrectPasswords()
     {
         using var client = fixture.CreateClient();
@@ -128,7 +124,6 @@ public sealed class ApiTests(ApiFixture fixture) : IClassFixture<ApiFixture>
     }
 
     [Fact]
-    [Trait("Case", "Authentication.SignOut.RevokeSession")]
     public async Task ShouldRevokeTheSessionOnSignOut()
     {
         using var client = fixture.CreateClient();
@@ -166,7 +161,6 @@ public sealed class ApiTests(ApiFixture fixture) : IClassFixture<ApiFixture>
     [Theory]
     [InlineData("api/user/me")]
     [InlineData("api/teams/mine")]
-    [Trait("Case", "Security.Authentication.Required")]
     public async Task ShouldRejectUnauthenticatedApiRequests(string path)
     {
         using var client = fixture.CreateClient();
@@ -183,7 +177,6 @@ public sealed class ApiTests(ApiFixture fixture) : IClassFixture<ApiFixture>
     [Theory]
     [InlineData(null)]
     [InlineData("https://other.example.com")]
-    [Trait("Case", "Security.Csrf.RejectOrigin")]
     public async Task ShouldRejectMutationsWithoutTheApplicationOrigin(string? origin)
     {
         using var client = fixture.CreateClient(includeOrigin: false);
@@ -230,7 +223,6 @@ public sealed class ApiTests(ApiFixture fixture) : IClassFixture<ApiFixture>
     }
 
     [Fact]
-    [Trait("Case", "Teams.Creation.Success")]
     public async Task ShouldCreateATeamWithTheAuthorAsCaptain()
     {
         using var captain = fixture.CreateClient();
@@ -258,7 +250,6 @@ public sealed class ApiTests(ApiFixture fixture) : IClassFixture<ApiFixture>
     }
 
     [Fact]
-    [Trait("Case", "Teams.Creation.Validation")]
     public async Task ShouldRejectInvalidTeamDetailsWithoutCreatingATeam()
     {
         using var captain = fixture.CreateClient();
@@ -296,7 +287,6 @@ public sealed class ApiTests(ApiFixture fixture) : IClassFixture<ApiFixture>
     }
 
     [Fact]
-    [Trait("Case", "Applications.Submission.Pending")]
     public async Task ShouldCreateAPendingApplication()
     {
         using var captain = fixture.CreateClient();
@@ -328,7 +318,6 @@ public sealed class ApiTests(ApiFixture fixture) : IClassFixture<ApiFixture>
     }
 
     [Fact]
-    [Trait("Case", "Applications.Submission.Captain")]
     public async Task ShouldRejectApplicationsFromTheCaptain()
     {
         using var captain = fixture.CreateClient();
@@ -354,7 +343,6 @@ public sealed class ApiTests(ApiFixture fixture) : IClassFixture<ApiFixture>
     [Theory]
     [InlineData("accept", "accepted", "Filled", 2)]
     [InlineData("reject", "rejected", "Open", 1)]
-    [Trait("Case", "Applications.Resolution.CaptainDecision")]
     public async Task ShouldApplyTheCaptainDecision(
         string decision,
         string expectedStatus,
@@ -420,7 +408,6 @@ public sealed class ApiTests(ApiFixture fixture) : IClassFixture<ApiFixture>
     }
 
     [Fact]
-    [Trait("Case", "Applications.Submission.ExistingMember")]
     public async Task ShouldRejectApplicationsFromExistingMembers()
     {
         using var captain = fixture.CreateClient();

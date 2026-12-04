@@ -5,14 +5,6 @@ using System.Text;
 
 namespace SkillIssue.Templates;
 
-using RenderState = (
-    ITemplateData? TemplateData,
-    StringBuilder Output,
-    HashSet<string> ActiveFiles,
-    Dictionary<string, object?> Locals,
-    CancellationToken CancellationToken
-);
-
 internal interface ITemplateData
 {
     (bool Found, object? Value) ReadValue(string name);
@@ -20,194 +12,167 @@ internal interface ITemplateData
 
 internal sealed class TemplateEngine
 {
+    private readonly ITemplateData? _templateData;
+    private readonly CancellationToken _cancellationToken;
+    private readonly StringBuilder _output = new();
+    private readonly HashSet<string> _activeFiles = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, object?> _locals = [];
+
+    private TemplateEngine(ITemplateData? templateData, CancellationToken cancellationToken)
+    {
+        _templateData = templateData;
+        _cancellationToken = cancellationToken;
+    }
+
     public static async Task<string> RenderAsync(
         string fileName,
         ITemplateData? templateData,
         CancellationToken cancellationToken
     )
     {
-        var output = new StringBuilder();
-        var activeFiles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var locals = new Dictionary<string, object?>();
-
-        await RenderFileAsync(
-            fileName,
-            (templateData, output, activeFiles, locals, cancellationToken)
-        );
-
-        return output.ToString();
+        var engine = new TemplateEngine(templateData, cancellationToken);
+        await engine.RenderFileAsync(fileName);
+        return engine._output.ToString();
     }
 
-    private static async Task RenderFileAsync(string fileName, RenderState render)
+    private async Task RenderFileAsync(string fileName)
     {
         if (!TemplateSyntax.IsTemplatePath(fileName))
         {
             throw new InvalidOperationException($"Invalid template path: {fileName}");
         }
 
-        if (!render.ActiveFiles.Add(fileName))
+        if (!_activeFiles.Add(fileName))
         {
             throw new InvalidOperationException($"Circular include: {fileName}");
         }
 
         string filePath = Path.Combine(AppContext.BaseDirectory, "Templates", fileName);
-        string template = await File.ReadAllTextAsync(filePath, render.CancellationToken);
-        var tags = TemplateSyntax.ReadTags(template, render.CancellationToken);
-        await RenderBlockAsync(fileName, template, tags, render, 0, true);
+        string template = await File.ReadAllTextAsync(filePath, _cancellationToken);
+        var tags = TemplateSyntax.ReadTags(template, _cancellationToken);
+        await RenderBlockAsync(0, true);
 
-        render.ActiveFiles.Remove(fileName);
-    }
+        _activeFiles.Remove(fileName);
 
-    private static async Task<int> RenderBlockAsync(
-        string fileName,
-        string template,
-        List<TemplateTag> tags,
-        RenderState render,
-        int blockStart,
-        bool visible
-    )
-    {
-        var (templateData, output, _, locals, cancellationToken) = render;
-
-        TemplateTag? openingTag = null;
-        int offset = 0;
-        if (blockStart > 0)
+        async Task<int> RenderBlockAsync(int blockStart, bool visible)
         {
-            var previousTag = tags[blockStart - 1];
-            openingTag = previousTag;
-            offset = previousTag.Index + previousTag.Length;
+            TemplateTag? openingTag = null;
+            int offset = 0;
+            if (blockStart > 0)
+            {
+                var previousTag = tags[blockStart - 1];
+                openingTag = previousTag;
+                offset = previousTag.Index + previousTag.Length;
+            }
+
+            var block = openingTag?.Kind;
+            int index = blockStart;
+            for (; index < tags.Count; index++)
+            {
+                _cancellationToken.ThrowIfCancellationRequested();
+                var tag = tags[index];
+
+                if (visible)
+                {
+                    _output.Append(template, offset, tag.Index - offset);
+                }
+
+                switch (tag.Kind)
+                {
+                    case TemplateTagKind.Parameter when tag.Argument is not null:
+                        break;
+
+                    case TemplateTagKind.If:
+                        index = await RenderIfAsync(index, visible);
+                        break;
+
+                    case TemplateTagKind.ForEach when tag.Argument is string collectionName:
+                        index = await RenderLoopAsync(index, collectionName, visible);
+                        break;
+
+                    case TemplateTagKind.Else when block == TemplateTagKind.If:
+                    case TemplateTagKind.EndIf
+                        when block is TemplateTagKind.If or TemplateTagKind.Else:
+                    case TemplateTagKind.EndForEach when block == TemplateTagKind.ForEach:
+                        return index;
+
+                    case TemplateTagKind.Include:
+                        if (visible)
+                        {
+                            await RenderFileAsync(tag.Name);
+                        }
+                        break;
+
+                    case TemplateTagKind.Variable:
+                        if (visible)
+                        {
+                            object? value = ReadValue(tag.Name, tag);
+                            string? encodedValue = WebUtility.HtmlEncode(value?.ToString());
+                            _output.Append(encodedValue);
+                        }
+                        break;
+
+                    default:
+                        throw InvalidTag(tag);
+                }
+
+                offset = tags[index].Index + tags[index].Length;
+            }
+
+            if (openingTag is TemplateTag unclosedTag)
+            {
+                throw InvalidTag(unclosedTag);
+            }
+
+            _output.Append(template, offset, template.Length - offset);
+            return index;
         }
 
-        var block = openingTag?.Kind;
-        int index = blockStart;
-        for (; index < tags.Count; index++)
+        async Task<int> RenderIfAsync(int index, bool visible)
         {
-            cancellationToken.ThrowIfCancellationRequested();
+            bool? condition = visible ? ReadCondition(tags[index]) : null;
+            int branchEnd = await RenderBlockAsync(index + 1, condition == true);
+            if (tags[branchEnd].Kind == TemplateTagKind.Else)
+            {
+                branchEnd = await RenderBlockAsync(branchEnd + 1, condition == false);
+            }
+
+            return branchEnd;
+        }
+
+        async Task<int> RenderLoopAsync(int index, string collectionName, bool visible)
+        {
             var tag = tags[index];
-
-            if (visible)
+            int loopBodyStart = index + 1;
+            if (!visible)
             {
-                output.Append(template, offset, tag.Index - offset);
+                return await RenderBlockAsync(loopBodyStart, false);
             }
 
-            switch (tag.Kind)
+            object? collection = ReadValue(collectionName, tag);
+            if (collection is string || collection is not IEnumerable items)
             {
-                case TemplateTagKind.Parameter when tag.Argument is not null:
-                    break;
-
-                case TemplateTagKind.If:
-                    bool? condition = !visible ? null : ReadCondition(tag);
-                    bool showIf = condition == true;
-                    bool showElse = condition == false;
-
-                    int branchEnd = await RenderBlockAsync(
-                        fileName,
-                        template,
-                        tags,
-                        render,
-                        index + 1,
-                        showIf
-                    );
-                    if (tags[branchEnd].Kind == TemplateTagKind.Else)
-                    {
-                        branchEnd = await RenderBlockAsync(
-                            fileName,
-                            template,
-                            tags,
-                            render,
-                            branchEnd + 1,
-                            showElse
-                        );
-                    }
-
-                    index = branchEnd;
-                    break;
-
-                case TemplateTagKind.ForEach when tag.Argument is string collectionName:
-                    int loopBodyStart = index + 1;
-                    if (visible)
-                    {
-                        object? collection = ReadValue(collectionName, tag);
-                        if (collection is string || collection is not IEnumerable items)
-                        {
-                            throw InvalidTag(tag);
-                        }
-
-                        bool hadPreviousValue = locals.TryGetValue(
-                            tag.Name,
-                            out object? previousValue
-                        );
-                        foreach (object? item in items)
-                        {
-                            locals[tag.Name] = item;
-                            index = await RenderBlockAsync(
-                                fileName,
-                                template,
-                                tags,
-                                render,
-                                loopBodyStart,
-                                true
-                            );
-                        }
-
-                        if (hadPreviousValue)
-                        {
-                            locals[tag.Name] = previousValue;
-                        }
-                        else
-                        {
-                            locals.Remove(tag.Name);
-                        }
-                    }
-
-                    if (index < loopBodyStart)
-                    {
-                        index = await RenderBlockAsync(
-                            fileName,
-                            template,
-                            tags,
-                            render,
-                            loopBodyStart,
-                            false
-                        );
-                    }
-                    break;
-
-                case TemplateTagKind.Else when block == TemplateTagKind.If:
-                case TemplateTagKind.EndIf when block is TemplateTagKind.If or TemplateTagKind.Else:
-                case TemplateTagKind.EndForEach when block == TemplateTagKind.ForEach:
-                    return index;
-
-                case TemplateTagKind.Include:
-                    if (visible)
-                    {
-                        await RenderFileAsync(tag.Name, render);
-                    }
-                    break;
-
-                case TemplateTagKind.Variable:
-                    if (visible)
-                    {
-                        object? value = ReadValue(tag.Name, tag);
-                        string? encodedValue = WebUtility.HtmlEncode(value?.ToString());
-                        output.Append(encodedValue);
-                    }
-                    break;
-
-                default:
-                    throw InvalidTag(tag);
+                throw InvalidTag(tag);
             }
 
-            offset = tags[index].Index + tags[index].Length;
-        }
+            bool hadPreviousValue = _locals.TryGetValue(tag.Name, out object? previousValue);
+            foreach (object? item in items)
+            {
+                _locals[tag.Name] = item;
+                index = await RenderBlockAsync(loopBodyStart, true);
+            }
 
-        if (openingTag is TemplateTag unclosedTag)
-        {
-            throw InvalidTag(unclosedTag);
-        }
+            if (hadPreviousValue)
+            {
+                _locals[tag.Name] = previousValue;
+            }
+            else
+            {
+                _locals.Remove(tag.Name);
+            }
 
-        output.Append(template, offset, template.Length - offset);
-        return index;
+            return index < loopBodyStart ? await RenderBlockAsync(loopBodyStart, false) : index;
+        }
 
         bool ReadCondition(TemplateTag tag)
         {
@@ -233,9 +198,9 @@ internal sealed class TemplateEngine
         object? ReadValue(string name, TemplateTag tag)
         {
             string[] path = name.Split('.');
-            if (!locals.TryGetValue(path[0], out object? value))
+            if (!_locals.TryGetValue(path[0], out object? value))
             {
-                var (found, parameterValue) = templateData?.ReadValue(path[0]) ?? default;
+                var (found, parameterValue) = _templateData?.ReadValue(path[0]) ?? default;
                 value = found ? parameterValue : throw InvalidTag(tag);
             }
 

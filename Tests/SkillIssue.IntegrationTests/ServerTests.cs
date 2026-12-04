@@ -8,7 +8,6 @@ namespace SkillIssue.IntegrationTests;
 public sealed class ServerTests(ApiFixture fixture) : IClassFixture<ApiFixture>
 {
     [Fact]
-    [Trait("Case", "Server.Routing.Head")]
     public async Task ShouldReturnGetHeadersWithoutABodyForHeadRequests()
     {
         using var client = fixture.CreateClient();
@@ -30,7 +29,6 @@ public sealed class ServerTests(ApiFixture fixture) : IClassFixture<ApiFixture>
     }
 
     [Fact]
-    [Trait("Case", "Server.Routing.MethodNotAllowed")]
     public async Task ShouldReturnAllowedMethodsForUnsupportedRequests()
     {
         using var client = fixture.CreateClient();
@@ -47,7 +45,6 @@ public sealed class ServerTests(ApiFixture fixture) : IClassFixture<ApiFixture>
     }
 
     [Fact]
-    [Trait("Case", "Server.Routing.NotFoundRecovery")]
     public async Task ShouldHandleValidRequestsAfterAnUnknownRoute()
     {
         using var client = fixture.CreateClient();
@@ -71,7 +68,6 @@ public sealed class ServerTests(ApiFixture fixture) : IClassFixture<ApiFixture>
     }
 
     [Fact]
-    [Trait("Case", "Server.Templates.SignIn")]
     public async Task ShouldRenderTheSignInPageWithItsPartialsAndData()
     {
         using var client = fixture.CreateClient();
